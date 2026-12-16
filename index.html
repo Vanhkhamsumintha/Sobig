@@ -56,6 +56,40 @@
       user-select: none;
     }
 
+    /* Toast Notification Banner (replaces blocking alerts smoothly) */
+    #toast-container {
+      position: fixed;
+      top: 76px;
+      right: 16px;
+      z-index: 100000;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-width: 380px;
+      width: calc(100% - 32px);
+      pointer-events: none;
+    }
+    .toast-item {
+      pointer-events: auto;
+      background: linear-gradient(135deg, rgba(30, 41, 59, 0.96), rgba(15, 23, 42, 0.98));
+      border: 1px solid rgba(129, 140, 248, 0.5);
+      border-left: 5px solid #6366f1;
+      color: #f8fafc;
+      padding: 12px 16px;
+      border-radius: 16px;
+      font-size: 14px;
+      font-weight: 700;
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.55);
+      animation: toastSlideIn 0.25s ease-out;
+    }
+    .toast-success { border-left-color: #22c55e; border-color: rgba(74, 222, 128, 0.5); }
+    .toast-error { border-left-color: #f43f5e; border-color: rgba(251, 113, 133, 0.5); }
+    .toast-warn { border-left-color: #f59e0b; border-color: rgba(251, 191, 36, 0.5); }
+    @keyframes toastSlideIn {
+      from { transform: translateX(30px); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+
     /* 3D Button Effects */
     .btn-3d {
       transition: all 0.15s ease;
@@ -108,6 +142,68 @@
       backdrop-filter: blur(16px);
       border: 1px solid rgba(255, 255, 255, 0.1);
       box-shadow: 0 20px 30px -10px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.2);
+    }
+
+    /* Big Screen VS Scoreboard Effects */
+    .vs-stage {
+      background: radial-gradient(circle at center, rgba(30, 41, 59, 0.92), rgba(9, 13, 26, 0.98));
+      border: 2px solid rgba(148, 163, 184, 0.22);
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.65);
+    }
+    .vs-score-num {
+      font-size: clamp(3.5rem, 8vw, 7.5rem);
+      line-height: 1;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      transition: transform 0.25s ease, color 0.25s ease, text-shadow 0.25s ease;
+    }
+    .vs-leading-red {
+      border-color: rgba(251, 113, 133, 0.85) !important;
+      box-shadow: 0 0 40px rgba(244, 63, 94, 0.35), inset 0 0 24px rgba(244, 63, 94, 0.16);
+    }
+    .vs-leading-blue {
+      border-color: rgba(96, 165, 250, 0.85) !important;
+      box-shadow: 0 0 40px rgba(59, 130, 246, 0.35), inset 0 0 24px rgba(59, 130, 246, 0.16);
+    }
+    .vs-tied-glow {
+      border-color: rgba(250, 204, 21, 0.8) !important;
+      box-shadow: 0 0 36px rgba(250, 204, 21, 0.28);
+      animation: tiePulse 1.6s ease-in-out infinite;
+    }
+    @keyframes tiePulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.015); }
+    }
+
+    .anim-score-gain {
+      animation: scoreGainBurst 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes scoreGainBurst {
+      0% { transform: scale(1); filter: brightness(1); }
+      35% { transform: scale(1.24); filter: brightness(1.5) drop-shadow(0 0 22px rgba(74, 222, 128, 0.95)); }
+      70% { transform: scale(0.96); }
+      100% { transform: scale(1); filter: brightness(1); }
+    }
+
+    .anim-score-loss {
+      animation: scoreLossShake 0.7s ease-in-out;
+    }
+    @keyframes scoreLossShake {
+      0%, 100% { transform: translateX(0) scale(1); filter: drop-shadow(0 0 0 rgba(244, 63, 94, 0)); }
+      15% { transform: translateX(-14px) scale(0.94); filter: drop-shadow(0 0 20px rgba(244, 63, 94, 0.95)); }
+      35% { transform: translateX(14px) scale(0.94); }
+      55% { transform: translateX(-10px) scale(0.97); }
+      75% { transform: translateX(8px); }
+    }
+
+    .delta-float-up {
+      animation: floatDeltaUp 1.3s ease-out forwards;
+    }
+    @keyframes floatDeltaUp {
+      0% { opacity: 0; transform: translateY(12px) scale(0.7); }
+      20% { opacity: 1; transform: translateY(0px) scale(1.15); }
+      80% { opacity: 1; transform: translateY(-22px) scale(1); }
+      100% { opacity: 0; transform: translateY(-34px) scale(0.9); }
     }
 
     ::-webkit-scrollbar { width: 8px; height: 8px; }
@@ -243,6 +339,9 @@
 </head>
 <body class="flex flex-col min-h-screen justify-between overflow-x-hidden">
 
+  <!-- TOAST NOTIFICATIONS -->
+  <div id="toast-container"></div>
+
   <!-- TOP BAR / HEADER -->
   <header id="top-bar" class="w-full bg-slate-900/90 backdrop-blur-md border-b border-slate-800 px-3 sm:px-4 py-3 sticky top-0 z-40 shadow-lg">
     <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
@@ -258,7 +357,7 @@
       </div>
 
       <div class="flex items-center flex-wrap gap-2">
-        <!-- Cooldown Pill in Header (visible when cooling down so user can browse other screens freely) -->
+        <!-- Cooldown Pill in Header -->
         <div id="header-cooldown-badge" class="hidden items-center gap-1.5 bg-rose-950/90 border border-rose-500/50 text-rose-300 px-3 py-1.5 rounded-full text-xs font-extrabold animate-pulse">
           <i class="fa-solid fa-hourglass-half text-rose-400"></i>
           <span>ຄູລດາວ: <span id="header-cooldown-time">01:00</span></span>
@@ -270,6 +369,12 @@
           <span id="header-coin-count">0</span>
           <span class="text-[10px] text-amber-200/80 hidden md:inline">ຫຼຽນ</span>
         </div>
+
+        <!-- Admin Panel Button (when logged in as admin) -->
+        <button id="nav-btn-admin" onclick="app.showAdminScreen()" class="hidden px-2.5 sm:px-3 py-2 bg-rose-950/90 hover:bg-rose-900 border border-rose-500/50 rounded-xl text-rose-300 font-bold text-xs sm:text-sm flex items-center gap-1.5 transition">
+          <i class="fa-solid fa-user-gear"></i>
+          <span class="hidden md:inline">ແຜງແອັດມິນ</span>
+        </button>
 
         <!-- User Profile Badge -->
         <div id="user-profile-badge" class="hidden flex items-center bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700/60 rounded-full py-1 px-3 cursor-pointer transition" onclick="app.toggleProfileModal()">
@@ -307,7 +412,7 @@
   <!-- MAIN CONTAINER -->
   <main class="w-full max-w-[1800px] mx-auto px-3 md:px-5 flex-grow flex flex-col justify-center items-center my-4">
     
-    <!-- 1. AUTH SCREEN (LOGIN & REGISTER) -->
+    <!-- 1. AUTH SCREEN (LOGIN, REGISTER & ADMIN LOGIN) -->
     <section id="screen-home" class="w-full max-w-md space-y-6">
       <div class="card-3d rounded-3xl p-6 md:p-8 border-t-2 border-indigo-500/40 relative overflow-hidden">
         <div class="absolute -top-12 -right-12 w-32 h-32 bg-indigo-500/20 rounded-full blur-2xl pointer-events-none"></div>
@@ -320,15 +425,19 @@
           <p id="auth-subtitle" class="text-xs text-slate-400 mt-1">ປ້ອນຊື່ບັນຊີ ແລະ ລະຫັດຜ່ານເພື່ອບັນທຶກຄະແນນ</p>
         </div>
 
-        <div class="grid grid-cols-2 gap-2 p-1.5 bg-slate-950/80 rounded-2xl border border-slate-800 mb-5">
-          <button id="auth-tab-login" onclick="app.switchAuthMode('login')" class="py-2.5 rounded-xl font-bold text-sm bg-indigo-600 text-white shadow transition">
+        <div class="grid grid-cols-3 gap-1.5 p-1.5 bg-slate-950/80 rounded-2xl border border-slate-800 mb-5">
+          <button id="auth-tab-login" onclick="app.switchAuthMode('login')" class="py-2 rounded-xl font-bold text-xs sm:text-sm bg-indigo-600 text-white shadow transition">
             ເຂົ້າສູ່ລະບົບ
           </button>
-          <button id="auth-tab-register" onclick="app.switchAuthMode('register')" class="py-2.5 rounded-xl font-bold text-sm text-slate-400 hover:text-white transition">
+          <button id="auth-tab-register" onclick="app.switchAuthMode('register')" class="py-2 rounded-xl font-bold text-xs sm:text-sm text-slate-400 hover:text-white transition">
             ສ້າງບັນຊີໃໝ່
+          </button>
+          <button id="auth-tab-admin" onclick="app.switchAuthMode('admin')" class="py-2 rounded-xl font-bold text-xs sm:text-sm text-rose-400 hover:text-rose-200 transition">
+            Admin
           </button>
         </div>
 
+        <!-- User Login Form -->
         <form id="form-login" onsubmit="event.preventDefault(); app.handleLogin();" class="space-y-4">
           <div>
             <label class="block text-xs font-bold text-slate-300 mb-1.5 ml-1">ຊື່ບັນຊີ (Username)</label>
@@ -364,6 +473,7 @@
           </button>
         </form>
 
+        <!-- Register Form -->
         <form id="form-register" onsubmit="event.preventDefault(); app.handleRegister();" class="space-y-4 hidden">
           <div>
             <label class="block text-xs font-bold text-slate-300 mb-1.5 ml-1">ຕັ້ງຊື່ບັນຊີ (Username)</label>
@@ -398,6 +508,40 @@
           <button type="submit" id="btn-reg-submit" class="w-full btn-3d btn-3d-green text-white font-bold text-lg py-3.5 px-6 rounded-2xl flex items-center justify-center gap-2">
             <i class="fa-solid fa-user-check"></i>
             <span>ສ້າງບັນຊີ ແລະ ເຂົ້າໃຊ້</span>
+          </button>
+        </form>
+
+        <!-- Admin Login Form -->
+        <form id="form-admin" onsubmit="event.preventDefault(); app.handleAdminLogin();" class="space-y-4 hidden">
+          <div class="bg-rose-950/50 border border-rose-500/40 rounded-2xl p-3 text-xs text-rose-200 flex items-center gap-2">
+            <i class="fa-solid fa-shield-halved text-rose-400 text-lg"></i>
+            <span>ລັອກອິນຜູ້ດູແລລະບົບ (Admin: <strong class="text-white">admin</strong>)</span>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1.5 ml-1">ຊື່ຜູ້ດູແລ (Admin ID)</label>
+            <div class="relative">
+              <span class="absolute inset-y-0 left-0 pl-4 flex items-center text-rose-400"><i class="fa-solid fa-user-tie"></i></span>
+              <input type="text" id="admin-username" required value="admin" placeholder="admin"
+                class="w-full bg-slate-950/80 border-2 border-slate-700 focus:border-rose-400 text-white font-bold text-base py-3 pl-11 pr-4 rounded-2xl outline-none transition">
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1.5 ml-1">ລະຫັດຜ່ານ Admin</label>
+            <div class="relative">
+              <span class="absolute inset-y-0 left-0 pl-4 flex items-center text-rose-400"><i class="fa-solid fa-key"></i></span>
+              <input type="password" id="admin-password" required placeholder="ປ້ອນລະຫັດຜ່ານ Admin..."
+                class="w-full bg-slate-950/80 border-2 border-slate-700 focus:border-rose-400 text-white font-bold text-base py-3 pl-11 pr-11 rounded-2xl outline-none transition">
+              <button type="button" onclick="app.togglePasswordVisibility('admin-password', this)" class="absolute inset-y-0 right-0 pr-4 flex items-center text-slate-400 hover:text-white">
+                <i class="fa-solid fa-eye"></i>
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" class="w-full btn-3d btn-3d-rose text-white font-bold text-lg py-3.5 px-6 rounded-2xl flex items-center justify-center gap-2">
+            <i class="fa-solid fa-unlock-keyhole"></i>
+            <span>ເຂົ້າສູ່ລະບົບ Admin</span>
           </button>
         </form>
 
@@ -508,12 +652,10 @@
 
       <div class="text-center">
         <h3 class="text-xl font-black text-amber-300">ເລືອກຊັ້ນຮຽນ (ມ.1 - ມ.7)</h3>
-        <p class="text-xs text-slate-400 mt-1">ເລືອກຫ້ອງຮຽນເພື່ອເຂົ້າສູ່ໂหมด SOLO ຫຼື Multiplayer</p>
+        <p class="text-xs text-slate-400 mt-1">ເລືອກຫ້ອງຮຽນເພື່ອເຂົ້າສູ່ໂໝດ SOLO ຫຼື Multiplayer</p>
       </div>
 
-      <div id="grades-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-        <!-- Rendered M1 - M7 dynamically -->
-      </div>
+      <div id="grades-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4"></div>
     </section>
 
     <!-- 2.6 MODE SELECTION SCREEN (SOLO vs MULTIPLAYER) -->
@@ -608,7 +750,7 @@
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-        <!-- 1. ໂໝດສອບ (Exam Mode - original mode) -->
+        <!-- 1. ໂໝດສອບ -->
         <div class="card-3d rounded-3xl p-6 flex flex-col justify-between border-t-4 border-indigo-500">
           <div>
             <div class="w-12 h-12 rounded-2xl bg-indigo-500/20 text-indigo-400 flex items-center justify-center text-2xl mb-3">
@@ -623,7 +765,7 @@
           </button>
         </div>
 
-        <!-- 2. ໂໝດຈຳກັດເວລາ (Custom Timer Mode) -->
+        <!-- 2. ໂໝດຈຳກັດເວລາ -->
         <div class="card-3d rounded-3xl p-6 flex flex-col justify-between border-t-4 border-amber-500">
           <div>
             <div class="w-12 h-12 rounded-2xl bg-amber-500/20 text-amber-400 flex items-center justify-center text-2xl mb-3">
@@ -643,7 +785,7 @@
           </button>
         </div>
 
-        <!-- 3. ໂໝດຮຽນຮູ້ (Learn Mode) -->
+        <!-- 3. ໂໝດຮຽນຮູ້ -->
         <div class="card-3d rounded-3xl p-6 flex flex-col justify-between border-t-4 border-emerald-500">
           <div>
             <div class="w-12 h-12 rounded-2xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-2xl mb-3">
@@ -658,7 +800,7 @@
           </button>
         </div>
 
-        <!-- 4. ໂໝດແຂ່ງຂັນ (1 Minute Ranked Blitz) -->
+        <!-- 4. ໂໝດແຂ່ງຂັນ 1 ນາທີ -->
         <div class="card-3d rounded-3xl p-6 flex flex-col justify-between border-t-4 border-rose-500">
           <div>
             <div class="flex items-center justify-between mb-3">
@@ -678,7 +820,7 @@
           </button>
         </div>
 
-        <!-- 5. ໂໝດສະສາງ (Redemption / Wrong Bank Mastery) -->
+        <!-- 5. ໂໝດສະສາງຂໍ້ຜິດ -->
         <div class="card-3d rounded-3xl p-6 flex flex-col justify-between border-t-4 border-purple-500 md:col-span-2 lg:col-span-2">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
@@ -744,7 +886,6 @@
           </h4>
         </div>
 
-        <!-- Blitz Live Score Gauge -->
         <div id="quiz-blitz-score-box" class="hidden items-center gap-3 bg-rose-950/80 border border-rose-500/50 px-5 py-2.5 rounded-2xl shadow-lg">
           <i class="fa-solid fa-star text-amber-400 text-2xl"></i>
           <div>
@@ -753,7 +894,6 @@
           </div>
         </div>
 
-        <!-- Timer Gauge -->
         <div id="quiz-timer-box" class="flex items-center gap-3 bg-slate-950/80 border border-amber-500/40 px-5 py-2.5 rounded-2xl shadow-lg">
           <i class="fa-solid fa-stopwatch text-amber-400 text-2xl animate-pulse"></i>
           <div>
@@ -777,7 +917,6 @@
       </div>
 
       <div class="card-3d rounded-3xl p-6 md:p-10 relative border-t-4 border-indigo-500 shadow-2xl space-y-6">
-        <!-- Redemption Mastery Progress Bar (shown in redemption mode) -->
         <div id="redemption-progress-banner" class="hidden bg-purple-950/70 border border-purple-500/40 rounded-2xl p-3 flex items-center justify-between">
           <span class="text-xs font-bold text-purple-200"><i class="fa-solid fa-sparkles mr-1 text-amber-400"></i>ຄວາມຄືບໜ້າການສະສາງຂໍ້ນີ້ (ຕອບຖືກຄົບ 5 ຄັ້ງເພື່ອລຶບອອກ):</span>
           <span id="redemption-item-streak" class="text-sm font-black text-amber-300">0 / 5 ຄັ້ງ</span>
@@ -787,13 +926,10 @@
           <div id="question-text" class="tracking-wide leading-relaxed">...</div>
         </div>
 
-        <!-- Learn Mode Feedback Banner -->
         <div id="learn-feedback-box" class="hidden rounded-2xl p-4 text-center font-bold text-base border-2"></div>
 
-        <!-- Multiple Choice Options -->
         <div id="choices-container" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
 
-        <!-- Navigation & Submit -->
         <div id="quiz-footer-controls" class="pt-6 border-t border-slate-800/80 space-y-4">
           <div class="flex items-center justify-between flex-wrap gap-3">
             <div class="text-xs font-bold text-slate-400" id="quiz-helper-text">ເລືອກຂ້າມຂໍ້ໄດ້ດ້ານລຸ່ມ:</div>
@@ -818,9 +954,9 @@
       </div>
     </section>
 
-    <!-- 4. MULTIPLAYER HUB & ROOM SCREEN -->
-    <section id="screen-multiplayer" class="w-full max-w-5xl space-y-6 hidden">
-      <!-- Hub: Create Room (6-digit auto) or Join Room -->
+    <!-- 4. MULTIPLAYER HUB & BIG-SCREEN VS SCOREBOARD -->
+    <section id="screen-multiplayer" class="w-full max-w-6xl space-y-6 hidden">
+      <!-- Hub: Create Room or Join Room -->
       <div id="mp-hub-view" class="space-y-6">
         <div class="card-3d rounded-3xl p-5 flex flex-wrap items-center justify-between gap-4 border-t-2 border-rose-500/50">
           <div>
@@ -837,7 +973,6 @@
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <!-- Create Room Card -->
           <div class="card-3d rounded-3xl p-7 text-center space-y-4 border-t-4 border-emerald-500">
             <div class="w-16 h-16 rounded-2xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-3xl mx-auto">
               <i class="fa-solid fa-plus-circle"></i>
@@ -850,7 +985,6 @@
             </button>
           </div>
 
-          <!-- Join Room Card -->
           <div class="card-3d rounded-3xl p-7 text-center space-y-4 border-t-4 border-indigo-500">
             <div class="w-16 h-16 rounded-2xl bg-indigo-500/20 text-indigo-400 flex items-center justify-center text-3xl mx-auto">
               <i class="fa-solid fa-door-open"></i>
@@ -889,7 +1023,6 @@
             </div>
           </div>
 
-          <!-- Room Settings (Editable by Host, Visible to All) -->
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4 py-5 border-b border-slate-800">
             <div class="bg-slate-950/60 p-4 rounded-2xl border border-slate-800">
               <label class="block text-xs font-bold text-slate-400 mb-2">ຮູບແບບການແຂ່ງຂັນ (1v1 - 5v5)</label>
@@ -912,11 +1045,9 @@
             </div>
           </div>
 
-          <!-- Role / Team Selection -->
           <div class="py-5">
             <h4 class="text-sm font-black text-slate-300 mb-3 text-center">ເລືອກທີມ ຫຼື ບົດບາດຂອງທ່ານ:</h4>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <!-- Red Team -->
               <div class="bg-rose-950/40 border-2 border-rose-500/50 rounded-2xl p-4 flex flex-col justify-between">
                 <div>
                   <div class="flex items-center justify-between mb-3">
@@ -930,7 +1061,6 @@
                 </button>
               </div>
 
-              <!-- Referee -->
               <div class="bg-amber-950/30 border-2 border-amber-500/50 rounded-2xl p-4 flex flex-col justify-between">
                 <div>
                   <div class="flex items-center justify-between mb-3">
@@ -944,7 +1074,6 @@
                 </button>
               </div>
 
-              <!-- Blue Team -->
               <div class="bg-blue-950/40 border-2 border-blue-500/50 rounded-2xl p-4 flex flex-col justify-between">
                 <div>
                   <div class="flex items-center justify-between mb-3">
@@ -970,33 +1099,99 @@
         </div>
       </div>
 
-      <!-- Active Multiplayer Gameplay View -->
-      <div id="mp-game-view" class="hidden space-y-5">
-        <!-- Real-time Scoreboard Header -->
-        <div class="card-3d rounded-3xl p-4 border-t-4 border-indigo-500">
-          <div class="grid grid-cols-3 items-center gap-2 text-center">
-            <!-- Red Score -->
-            <div class="bg-rose-950/70 border border-rose-500/50 rounded-2xl p-3">
-              <div class="text-xs font-bold text-rose-300">ທີມສີແດງ</div>
-              <div id="mp-live-red-score" class="text-3xl sm:text-4xl font-black text-rose-400">0</div>
+      <!-- BIG-SCREEN VS SCOREBOARD & GAMEPLAY VIEW -->
+      <div id="mp-game-view" class="hidden space-y-6">
+        <div id="mp-big-scoreboard" class="vs-stage rounded-3xl p-5 sm:p-8 relative overflow-hidden">
+          <!-- Top Arena Bar -->
+          <div class="flex flex-wrap items-center justify-between gap-3 pb-5 mb-6 border-b border-slate-700/70">
+            <div class="flex items-center gap-2.5">
+              <span class="px-3.5 py-1.5 rounded-full bg-indigo-500/20 border border-indigo-400/40 text-indigo-200 text-xs sm:text-sm font-black">
+                <i class="fa-solid fa-tv mr-1.5"></i>BIG SCREEN VS ARENA
+              </span>
+              <span id="mp-round-indicator" class="px-3.5 py-1.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs sm:text-sm font-black">
+                ຮອບທີ 1 / 5
+              </span>
             </div>
 
-            <!-- Round & Timer -->
-            <div class="space-y-1">
-              <div id="mp-round-indicator" class="text-xs font-black text-amber-300">ຮອບທີ 1 / 5</div>
-              <div id="mp-phase-timer" class="text-2xl sm:text-3xl font-black text-white bg-slate-950 py-1.5 px-3 rounded-xl border border-slate-700 inline-block">10s</div>
-              <div id="mp-phase-label" class="text-[11px] font-bold text-indigo-300">ກຳລັງເລືອກຄຳຖາມ</div>
+            <div class="flex items-center gap-3">
+              <div id="mp-phase-label" class="px-3.5 py-1.5 rounded-full bg-slate-800/90 border border-slate-600/60 text-cyan-300 text-xs sm:text-sm font-black">
+                ກຳລັງເລືອກຄຳຖາມ
+              </div>
+              <div id="mp-phase-timer" class="text-2xl sm:text-4xl font-black text-amber-300 bg-slate-950/90 py-1.5 px-5 rounded-2xl border-2 border-amber-400/50 shadow-inner">
+                10s
+              </div>
+            </div>
+          </div>
+
+          <!-- Big Screen Red vs Center vs Blue -->
+          <div class="grid grid-cols-1 lg:grid-cols-11 items-center gap-4 sm:gap-6">
+            <!-- RED TEAM BIG PANEL -->
+            <div id="vs-red-panel" class="lg:col-span-5 relative rounded-3xl p-6 sm:p-8 bg-gradient-to-br from-rose-950/90 via-rose-900/55 to-slate-950/90 border-2 border-rose-500/50 transition-all duration-300">
+              <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-10 h-10 rounded-2xl bg-rose-500/25 border border-rose-400/50 text-rose-300 flex items-center justify-center text-xl">
+                    <i class="fa-solid fa-fire"></i>
+                  </span>
+                  <div>
+                    <h3 class="text-xl sm:text-2xl font-black text-rose-300">ທີມສີແດງ</h3>
+                    <div id="vs-red-members-sub" class="text-xs text-rose-200/80 truncate max-w-[200px]">...</div>
+                  </div>
+                </div>
+                <span id="vs-red-status-badge" class="px-3 py-1 rounded-full text-xs font-black bg-slate-900/80 text-slate-300 border border-slate-700">
+                  ສະເໝີກັນ
+                </span>
+              </div>
+
+              <div class="relative flex items-center justify-center my-4 py-2">
+                <div id="mp-live-red-score" class="vs-score-num text-rose-400">0</div>
+                <span id="vs-red-delta-popup" class="hidden absolute -top-2 right-4 sm:right-8 text-2xl sm:text-4xl font-black px-3 py-1 rounded-2xl shadow-lg"></span>
+              </div>
+
+              <div id="vs-red-effect-caption" class="text-center text-xs sm:text-sm font-extrabold text-rose-200/90 bg-slate-950/60 py-2 px-3 rounded-xl border border-rose-500/20">
+                ພ້ອມແຂ່ງຂັນ
+              </div>
             </div>
 
-            <!-- Blue Score -->
-            <div class="bg-blue-950/70 border border-blue-500/50 rounded-2xl p-3">
-              <div class="text-xs font-bold text-blue-300">ທີມສີນ້ຳເງິນ</div>
-              <div id="mp-live-blue-score" class="text-3xl sm:text-4xl font-black text-blue-400">0</div>
+            <!-- CENTER VS & COMPARISON STATUS -->
+            <div class="lg:col-span-1 flex lg:flex-col items-center justify-center gap-2 py-1">
+              <div id="vs-center-badge" class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-br from-amber-400 via-orange-500 to-rose-600 text-slate-950 font-black text-2xl sm:text-3xl flex items-center justify-center shadow-2xl border-4 border-white/25">
+                VS
+              </div>
+              <div id="vs-comparison-pill" class="px-3 py-1.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-200 text-xs font-black text-center whitespace-nowrap">
+                ຄະແນນເທົ່າກັນ
+              </div>
+            </div>
+
+            <!-- BLUE TEAM BIG PANEL -->
+            <div id="vs-blue-panel" class="lg:col-span-5 relative rounded-3xl p-6 sm:p-8 bg-gradient-to-bl from-blue-950/90 via-blue-900/55 to-slate-950/90 border-2 border-blue-500/50 transition-all duration-300">
+              <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-10 h-10 rounded-2xl bg-blue-500/25 border border-blue-400/50 text-blue-300 flex items-center justify-center text-xl">
+                    <i class="fa-solid fa-droplet"></i>
+                  </span>
+                  <div>
+                    <h3 class="text-xl sm:text-2xl font-black text-blue-300">ທີມສີນ້ຳເງິນ</h3>
+                    <div id="vs-blue-members-sub" class="text-xs text-blue-200/80 truncate max-w-[200px]">...</div>
+                  </div>
+                </div>
+                <span id="vs-blue-status-badge" class="px-3 py-1 rounded-full text-xs font-black bg-slate-900/80 text-slate-300 border border-slate-700">
+                  ສະເໝີກັນ
+                </span>
+              </div>
+
+              <div class="relative flex items-center justify-center my-4 py-2">
+                <div id="mp-live-blue-score" class="vs-score-num text-blue-400">0</div>
+                <span id="vs-blue-delta-popup" class="hidden absolute -top-2 right-4 sm:right-8 text-2xl sm:text-4xl font-black px-3 py-1 rounded-2xl shadow-lg"></span>
+              </div>
+
+              <div id="vs-blue-effect-caption" class="text-center text-xs sm:text-sm font-extrabold text-blue-200/90 bg-slate-950/60 py-2 px-3 rounded-xl border border-blue-500/20">
+                ພ້ອມແຂ່ງຂັນ
+              </div>
             </div>
           </div>
 
           <!-- Referee Pause Controls -->
-          <div id="mp-referee-controls" class="hidden mt-4 pt-3 border-t border-slate-800 flex items-center justify-center gap-3">
+          <div id="mp-referee-controls" class="hidden mt-6 pt-4 border-t border-slate-800 flex items-center justify-center gap-3">
             <span class="text-xs font-bold text-amber-300"><i class="fa-solid fa-whistle mr-1"></i>ແຜງຄວບຄຸມກຳມະການ:</span>
             <button id="btn-mp-toggle-pause" onclick="app.toggleMpPause()" class="btn-3d btn-3d-amber text-white font-bold text-xs py-2 px-4 rounded-xl flex items-center gap-1.5">
               <i class="fa-solid fa-pause"></i>
@@ -1027,20 +1222,17 @@
           </div>
         </div>
 
-        <!-- PHASE 1: PICK 1 OF 2 QUESTIONS (10 Seconds) -->
+        <!-- PHASE 1: PICK 1 OF 2 QUESTIONS -->
         <div id="mp-pick-phase" class="hidden card-3d rounded-3xl p-6 space-y-5 border-t-4 border-amber-500">
           <div class="text-center">
             <span class="px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-black">ຂັ້ນຕອນທີ 1: ເລືອກຄຳຖາມ (10 ວິນາທີ)</span>
             <h3 class="text-xl font-black text-white mt-2">ເລືອກ 1 ຂໍ້ໃຫ້ທີມຕົວເອງຕອບ (ອີກຂໍ້ທີ່ບໍ່ເລືອກຈະສົ່ງໃຫ້ທີມກົງກັນຂ້າມ!)</h3>
           </div>
-
-          <div id="mp-pick-cards" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <!-- 2 candidate questions rendered here -->
-          </div>
+          <div id="mp-pick-cards" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
           <p id="mp-pick-status" class="text-center text-sm font-bold text-emerald-400 hidden">ທ່ານເລືອກຄຳຖາມແລ້ວ! ລໍຖ້າໝົດເວລາ 10 ວິນາທີ...</p>
         </div>
 
-        <!-- PHASE 2: ANSWER ASSIGNED QUESTION WITH x1 / x2 / x3 MULTIPLIER (10 Seconds) -->
+        <!-- PHASE 2: ANSWER ASSIGNED QUESTION WITH x1 / x2 / x3 MULTIPLIER -->
         <div id="mp-answer-phase" class="hidden card-3d rounded-3xl p-6 space-y-6 border-t-4 border-emerald-500">
           <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-950/70 p-3.5 rounded-2xl border border-slate-800">
             <div class="text-xs font-bold text-slate-300">
@@ -1071,7 +1263,7 @@
       </div>
     </section>
 
-    <!-- 5. CLAN SYSTEM SCREEN (CREATE, JOIN BY ID, FOOTBALL-STYLE TABLE) -->
+    <!-- 5. CLAN SYSTEM SCREEN (LEADER, JOIN APPROVAL, SINGLE CLAN AUTO-LEAVE, LEAVE BUTTON, FOOTBALL TABLE) -->
     <section id="screen-clan" class="w-full max-w-5xl space-y-6 hidden">
       <div class="card-3d rounded-3xl p-5 flex flex-wrap items-center justify-between gap-4 border-t-2 border-cyan-500/50">
         <div class="flex items-center gap-3">
@@ -1080,7 +1272,7 @@
           </div>
           <div>
             <h2 class="text-2xl font-black text-white">ລະບົບແຄນ (CLAN) & ຕາຕະລາງຄະແນນ</h2>
-            <p class="text-xs text-slate-400">ສ້າງແຄນ ຫຼື ເຂົ້າຮ່ວມແຄນດ້ວຍເລກ ID • ຈັດອັນດັບແບບຕາຕະລາງບານເຕະ</p>
+            <p class="text-xs text-slate-400">ຜູ້ສ້າງແຄນເປັນຫົວໜ້າແຄນ • ຂໍເຂົ້າແຄນຕ້ອງໄດ້ຮັບການກົດຮັບຈາກຫົວໜ້າແຄນ • ເຂົ້າໄດ້ 1 ແຄນຕໍ່ຄົນ</p>
           </div>
         </div>
         <button onclick="app.backFromSubScreen()" class="btn-3d btn-3d-blue text-xs font-bold py-2.5 px-4 rounded-xl flex items-center gap-2">
@@ -1089,12 +1281,11 @@
         </button>
       </div>
 
-      <!-- My Clan Panel OR Create/Join Panel -->
+      <!-- Create Clan OR Request to Join Clan -->
       <div id="clan-no-membership" class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <!-- Create Clan -->
         <div class="card-3d rounded-3xl p-6 space-y-4 border-t-4 border-cyan-500">
-          <h3 class="text-xl font-black text-white"><i class="fa-solid fa-plus-circle text-cyan-400 mr-2"></i>ສ້າງແຄນໃໝ່</h3>
-          <p class="text-xs text-slate-300">ຕັ້ງຊື່ແຄນຂອງທ່ານ ລະບົບຈະອອກເລກ ID ແຄນໃຫ້ເພື່ອຊວນໝູ່ເຂົ້າຮ່ວມ</p>
+          <h3 class="text-xl font-black text-white"><i class="fa-solid fa-crown text-amber-400 mr-2"></i>ສ້າງແຄນໃໝ່ (ທ່ານຈະເປັນຫົວໜ້າແຄນ)</h3>
+          <p class="text-xs text-slate-300">ຕັ້ງຊື່ແຄນຂອງທ່ານ ທ່ານຈະໄດ້ຮັບສະຖານະ <span class="text-amber-300 font-bold">ຫົວໜ້າແຄນ</span> ແລະ ອອກເລກ ID 6 ຕົວເລກ</p>
           <input type="text" id="create-clan-name" maxlength="25" placeholder="ປ້ອນຊື່ແຄນ..."
             class="w-full bg-slate-950/80 border-2 border-slate-700 focus:border-cyan-400 text-white font-bold py-3 px-4 rounded-2xl outline-none">
           <button onclick="app.createClan()" class="w-full btn-3d btn-3d-cyan text-white font-bold py-3 px-5 rounded-2xl">
@@ -1102,24 +1293,42 @@
           </button>
         </div>
 
-        <!-- Join Clan by ID -->
         <div class="card-3d rounded-3xl p-6 space-y-4 border-t-4 border-indigo-500">
-          <h3 class="text-xl font-black text-white"><i class="fa-solid fa-right-to-bracket text-indigo-400 mr-2"></i>ເຂົ້າແຄນຜ່ານເລກ ID</h3>
-          <p class="text-xs text-slate-300">ປ້ອນເລກ ID ແຄນ 6 ຕົວເລກ ເພື່ອເຂົ້າຮ່ວມທີມ</p>
+          <h3 class="text-xl font-black text-white"><i class="fa-solid fa-paper-plane text-indigo-400 mr-2"></i>ສົ່ງຄຳຂໍເຂົ້າແຄນຜ່ານເລກ ID</h3>
+          <p class="text-xs text-slate-300">ປ້ອນເລກ ID ແຄນ 6 ຕົວເລກ ເພື່ອສົ່ງຄຳຂໍ ລໍຖ້າ <span class="text-amber-300 font-bold">ຫົວໜ້າແຄນ</span> ກົດຮັບຈຶ່ງຈະເຂົ້າແຄນໄດ້</p>
           <input type="text" id="join-clan-id" maxlength="6" inputmode="numeric" placeholder="ປ້ອນເລກ ID ແຄນ..."
             class="w-full bg-slate-950/80 border-2 border-slate-700 focus:border-indigo-400 text-amber-300 font-black text-center text-2xl tracking-widest py-2.5 px-4 rounded-2xl outline-none">
-          <button onclick="app.joinClanById()" class="w-full btn-3d btn-3d-indigo text-white font-bold py-3 px-5 rounded-2xl">
-            ເຂົ້າຮ່ວມແຄນ
+          <button onclick="app.requestJoinClanById()" class="w-full btn-3d btn-3d-indigo text-white font-bold py-3 px-5 rounded-2xl">
+            ສົ່ງຄຳຂໍເຂົ້າແຄນ
           </button>
         </div>
       </div>
 
-      <!-- Active Clan Details -->
-      <div id="clan-has-membership" class="hidden card-3d rounded-3xl p-6 border-t-4 border-cyan-500 space-y-4">
+      <!-- Pending Outgoing Join Request Status (when user requested a clan and awaits leader approval) -->
+      <div id="clan-pending-request-box" class="hidden card-3d rounded-3xl p-5 border-2 border-amber-400/60 bg-amber-950/20 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-amber-500/20 text-amber-300 flex items-center justify-center text-xl">
+            <i class="fa-solid fa-clock-rotate-left animate-spin"></i>
+          </div>
+          <div>
+            <h4 class="font-black text-amber-300 text-base">ກຳລັງລໍຖ້າຫົວໜ້າແຄນກົດຮັບເຂົ້າແຄນ</h4>
+            <p id="pending-request-desc" class="text-xs text-slate-300">ທ່ານໄດ້ສົ່ງຄຳຂໍເຂົ້າແຄນແລ້ວ</p>
+          </div>
+        </div>
+        <button onclick="app.cancelMyJoinRequest()" class="btn-3d btn-3d-rose text-xs font-bold py-2 px-4 rounded-xl">
+          ຍົກເລີກຄຳຂໍ
+        </button>
+      </div>
+
+      <!-- Active Clan Details + Leader Approval Queue + Leave Clan Button -->
+      <div id="clan-has-membership" class="hidden card-3d rounded-3xl p-6 border-t-4 border-cyan-500 space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <span class="text-xs font-bold text-cyan-300">ແຄນປັດຈຸບັນຂອງທ່ານ</span>
-            <h3 id="my-clan-name" class="text-2xl font-black text-white">...</h3>
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold text-cyan-300">ແຄນປັດຈຸບັນຂອງທ່ານ</span>
+              <span id="my-clan-role-badge" class="text-xs px-2.5 py-0.5 rounded-full font-black bg-slate-800 text-slate-200">ສະມາຊິກ</span>
+            </div>
+            <h3 id="my-clan-name" class="text-2xl font-black text-white mt-0.5">...</h3>
             <div class="flex items-center gap-2 mt-1">
               <span class="text-xs bg-slate-950 text-amber-300 border border-amber-500/40 px-3 py-1 rounded-lg font-black">
                 ID ແຄນ: <span id="my-clan-id">------</span>
@@ -1128,11 +1337,29 @@
             </div>
           </div>
 
-          <button onclick="app.leaveClan()" class="btn-3d btn-3d-rose text-xs font-bold py-2.5 px-4 rounded-xl">
-            <i class="fa-solid fa-arrow-right-from-bracket mr-1"></i>ອອກຈາກແຄນ
+          <button id="btn-leave-clan" onclick="app.leaveClan()" class="btn-3d btn-3d-rose text-xs sm:text-sm font-black py-2.5 px-4 rounded-xl flex items-center gap-1.5">
+            <i class="fa-solid fa-arrow-right-from-bracket"></i>
+            <span>ອອກຈາກແຄນ</span>
           </button>
         </div>
-        <div id="my-clan-members-list" class="flex flex-wrap gap-2 pt-2 border-t border-slate-800"></div>
+
+        <!-- Pending Join Requests Queue (Visible to Clan Leader) -->
+        <div id="clan-leader-requests-panel" class="hidden bg-slate-950/80 border-2 border-amber-500/40 rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h4 class="text-sm font-black text-amber-300 flex items-center gap-2">
+              <i class="fa-solid fa-user-clock"></i>
+              <span>ລາຍຊື່ຜູ້ຂໍເຂົ້າແຄນ (ລໍຖ້າຫົວໜ້າແຄນກົດຮັບ)</span>
+            </h4>
+            <span id="clan-pending-count-badge" class="text-xs bg-amber-500/20 text-amber-300 px-2.5 py-0.5 rounded-full font-bold">0 ຄຳຂໍ</span>
+          </div>
+          <div id="clan-requests-list" class="space-y-2"></div>
+        </div>
+
+        <!-- Members List -->
+        <div class="space-y-2 pt-2 border-t border-slate-800">
+          <h4 class="text-xs font-bold text-slate-400">ສະມາຊິກໃນແຄນ:</h4>
+          <div id="my-clan-members-list" class="flex flex-wrap gap-2"></div>
+        </div>
       </div>
 
       <!-- Football-Style Clan Standings Table -->
@@ -1140,7 +1367,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div>
             <h3 class="text-xl font-black text-white"><i class="fa-solid fa-table-list text-amber-400 mr-2"></i>ຕາຕະລາງອັນດັບແຄນ (ສະໄຕລ໌ບານເຕະ)</h3>
-            <p class="text-xs text-slate-400">ຊະນະ = 3 ຄະແນນ • ສະເໝີ = 1 ຄະແນນ • ແພ້ = 0 ຄະແນນ (ສະແດງຜົນ 10 ນັດຫຼ້າສຸດ)</p>
+            <p class="text-xs text-slate-400">ຊະນະ = 3 ຄະແນນ • ສະເໝີ = 1 ຄະແນນ • ແພ້ = 0 ຄະແນນ • ກົດ "ຂໍເຂົ້າແຄນ" ເພື່ອສົ່ງຄຳຂໍຫາຫົວໜ້າແຄນ</p>
           </div>
           <button onclick="app.loadClanStandings()" class="text-xs text-slate-300 hover:text-white bg-slate-800 px-3 py-1.5 rounded-xl">
             <i class="fa-solid fa-rotate mr-1"></i>ອັບເດດ
@@ -1152,18 +1379,19 @@
             <thead>
               <tr class="bg-slate-950/80 border-b border-slate-800 text-slate-400">
                 <th class="py-3 px-3">ອັນດັບ</th>
-                <th class="py-3 px-3">ຊື່ແຄນ (ID)</th>
-                <th class="py-3 px-2 text-center" title="ຈຳນວນນັດທີ່ຫຼິ້ນ">ແຂ່ງ</th>
-                <th class="py-3 px-2 text-center text-emerald-400" title="ຊະນະ">ຊະນະ</th>
-                <th class="py-3 px-2 text-center text-slate-300" title="ສະເໝີ">ສະເໝີ</th>
-                <th class="py-3 px-2 text-center text-rose-400" title="ແພ້">ແພ້</th>
-                <th class="py-3 px-2 text-center text-cyan-300" title="ຄະແນນສະເລ່ຍຕໍ່ນັດ">ສະເລ່ຍ</th>
+                <th class="py-3 px-3">ຊື່ແຄນ (ID & ຫົວໜ້າ)</th>
+                <th class="py-3 px-2 text-center">ແຂ່ງ</th>
+                <th class="py-3 px-2 text-center text-emerald-400">ຊະນະ</th>
+                <th class="py-3 px-2 text-center text-slate-300">ສະເໝີ</th>
+                <th class="py-3 px-2 text-center text-rose-400">ແພ້</th>
+                <th class="py-3 px-2 text-center text-cyan-300">ສະເລ່ຍ</th>
                 <th class="py-3 px-3 text-center text-amber-400 font-black">ຄະແນນລວມ</th>
                 <th class="py-3 px-3 text-center">10 ນັດຫຼ້າສຸດ</th>
+                <th class="py-3 px-3 text-center">ຈັດການ</th>
               </tr>
             </thead>
             <tbody id="clan-standings-tbody" class="divide-y divide-slate-800">
-              <tr><td colspan="9" class="py-6 text-center text-slate-400">ກຳລັງໂຫຼດຕາຕະລາງແຄນ...</td></tr>
+              <tr><td colspan="10" class="py-6 text-center text-slate-400">ກຳລັງໂຫຼດຕາຕະລາງແຄນ...</td></tr>
             </tbody>
           </table>
         </div>
@@ -1308,6 +1536,139 @@
             </div>
           </div>
         </div>
+      </div>
+    </section>
+
+    <!-- 9. ADMIN MANAGEMENT SCREEN -->
+    <section id="screen-admin" class="w-full max-w-6xl space-y-6 hidden">
+      <div class="card-3d rounded-3xl p-5 flex flex-wrap items-center justify-between gap-4 border-t-4 border-rose-500">
+        <div class="flex items-center gap-3">
+          <div class="w-12 h-12 rounded-2xl bg-rose-500/20 text-rose-400 flex items-center justify-center text-2xl border border-rose-500/40">
+            <i class="fa-solid fa-user-gear"></i>
+          </div>
+          <div>
+            <h2 class="text-2xl font-black text-white">ແຜງຄວບຄຸມຜູ້ດູແລລະບົບ (ADMIN CONSOLE)</h2>
+            <p class="text-xs text-rose-300">ສາມາດລຶບ ໄອດີຜູ້ໃຊ້, ແຄນ, ປະຫວັດຂໍ້ຜິດ/ຂໍ້ຖືກ ແລະ ຄຳຖາມໃນຄັງໄດ້ທັນທີ</p>
+          </div>
+        </div>
+        <button onclick="app.showSubjects()" class="btn-3d btn-3d-blue text-xs font-bold py-2.5 px-4 rounded-xl flex items-center gap-2">
+          <i class="fa-solid fa-arrow-left"></i>
+          <span>ກັບຄືນ</span>
+        </button>
+      </div>
+
+      <!-- Admin Sub-Tabs -->
+      <div class="flex flex-wrap gap-2">
+        <button id="admin-tab-users" onclick="app.switchAdminTab('users')" class="px-4 py-2.5 rounded-xl font-black text-sm bg-rose-600 text-white">
+          <i class="fa-solid fa-users mr-1.5"></i>ໄອດີຜູ້ໃຊ້
+        </button>
+        <button id="admin-tab-clans" onclick="app.switchAdminTab('clans')" class="px-4 py-2.5 rounded-xl font-black text-sm bg-slate-800 text-slate-300 hover:text-white">
+          <i class="fa-solid fa-shield-halved mr-1.5"></i>ແຄນທັງໝົດ
+        </button>
+        <button id="admin-tab-answers" onclick="app.switchAdminTab('answers')" class="px-4 py-2.5 rounded-xl font-black text-sm bg-slate-800 text-slate-300 hover:text-white">
+          <i class="fa-solid fa-circle-xmark mr-1.5"></i>ຂໍ້ຜິດ / ຂໍ້ຖືກ & Blitz
+        </button>
+        <button id="admin-tab-questions" onclick="app.switchAdminTab('questions')" class="px-4 py-2.5 rounded-xl font-black text-sm bg-slate-800 text-slate-300 hover:text-white">
+          <i class="fa-solid fa-list-check mr-1.5"></i>ຄັງຄຳຖາມ (ເພີ່ມ/ລຶບ)
+        </button>
+      </div>
+
+      <!-- Admin Tab 1: Users -->
+      <div id="admin-panel-users" class="card-3d rounded-3xl p-6 space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-lg font-black text-white">ລາຍຊື່ໄອດີຜູ້ໃຊ້ທັງໝົດ</h3>
+          <button onclick="app.loadAdminUsers()" class="text-xs bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-xl font-bold"><i class="fa-solid fa-rotate mr-1"></i>ໂຫຼດໃໝ່</button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-slate-950/80 text-slate-400 border-b border-slate-800">
+                <th class="py-3 px-3">ໄອດີ (Key)</th>
+                <th class="py-3 px-3">ຊື່ຜູ້ໃຊ້</th>
+                <th class="py-3 px-3 text-center">ຫຼຽນ</th>
+                <th class="py-3 px-3 text-center">ແຄນ ID</th>
+                <th class="py-3 px-3 text-right">ຈັດການ</th>
+              </tr>
+            </thead>
+            <tbody id="admin-users-tbody" class="divide-y divide-slate-800"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Admin Tab 2: Clans -->
+      <div id="admin-panel-clans" class="hidden card-3d rounded-3xl p-6 space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-lg font-black text-white">ລາຍຊື່ແຄນທັງໝົດໃນລະບົບ</h3>
+          <button onclick="app.loadAdminClans()" class="text-xs bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-xl font-bold"><i class="fa-solid fa-rotate mr-1"></i>ໂຫຼດໃໝ່</button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-slate-950/80 text-slate-400 border-b border-slate-800">
+                <th class="py-3 px-3">ID ແຄນ</th>
+                <th class="py-3 px-3">ຊື່ແຄນ</th>
+                <th class="py-3 px-3">ຫົວໜ້າແຄນ</th>
+                <th class="py-3 px-3 text-center">ສະມາຊິກ</th>
+                <th class="py-3 px-3 text-center">ຄະແນນ</th>
+                <th class="py-3 px-3 text-right">ຈັດການ</th>
+              </tr>
+            </thead>
+            <tbody id="admin-clans-tbody" class="divide-y divide-slate-800"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Admin Tab 3: Wrong / Correct Records & Blitz -->
+      <div id="admin-panel-answers" class="hidden card-3d rounded-3xl p-6 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-lg font-black text-white">ບັນທຶກຂໍ້ຜິດ / ສະຖິຕິຄະແນນ (ຂໍ້ຖືກ/ຜິດ)</h3>
+            <p class="text-xs text-slate-400">ລຶບບັນທຶກຂໍ້ຜິດຂອງຜູ້ໃຊ້ ຫຼື ລ້າງສະຖິຕິຄະແນນ Blitz ໄດ້</p>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="app.adminClearAllWrongReports()" class="btn-3d btn-3d-rose text-xs font-bold px-3.5 py-2 rounded-xl">
+              <i class="fa-solid fa-trash mr-1"></i>ລຶບຂໍ້ຜິດທັງໝົດ
+            </button>
+            <button onclick="app.adminClearAllBlitzScores()" class="btn-3d btn-3d-amber text-xs font-bold px-3.5 py-2 rounded-xl">
+              <i class="fa-solid fa-broom mr-1"></i>ລ້າງຄະແນນ Blitz
+            </button>
+          </div>
+        </div>
+        <div id="admin-wrong-records-list" class="space-y-2 max-h-[420px] overflow-y-auto"></div>
+      </div>
+
+      <!-- Admin Tab 4: Question Bank Manager -->
+      <div id="admin-panel-questions" class="hidden card-3d rounded-3xl p-6 space-y-5">
+        <h3 class="text-lg font-black text-white">ຈັດການຄຳຖາມໃນຄັງ (ເພີ່ມ / ລຶບ ຂໍ້ຖືກ-ຕົວເລືອກ)</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <select id="admin-q-subject" onchange="app.renderAdminQuestionsList()" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-bold text-white">
+            <option value="history">ປະຫວັດສາດ</option>
+            <option value="geography">ພູມສາດ</option>
+            <option value="civic">ສຶກສາພົນລະເມືອງ</option>
+          </select>
+          <select id="admin-q-grade" onchange="app.renderAdminQuestionsList()" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-bold text-white">
+            <option value="m1">ມ.1</option>
+            <option value="m2">ມ.2</option>
+            <option value="m3">ມ.3</option>
+            <option value="m4">ມ.4</option>
+            <option value="m5">ມ.5</option>
+            <option value="m6">ມ.6</option>
+            <option value="m7">ມ.7</option>
+          </select>
+          <button onclick="app.adminAddQuestion()" class="btn-3d btn-3d-green text-white font-bold text-sm py-2.5 px-4 rounded-xl">
+            <i class="fa-solid fa-plus mr-1"></i>ເພີ່ມຄຳຖາມໃໝ່
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 bg-slate-950/70 p-4 rounded-2xl border border-slate-800">
+          <input type="text" id="admin-new-q-text" placeholder="ຄຳຖາມໃໝ່..." class="md:col-span-2 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
+          <input type="text" id="admin-new-q-ans" placeholder="ຄຳຕອບທີ່ຖືກຕ້ອງ (ຂໍ້ຖືກ)..." class="bg-slate-900 border border-emerald-500/50 rounded-xl px-3 py-2 text-sm text-emerald-300 font-bold">
+          <input type="text" id="admin-new-q-wrong1" placeholder="ຕົວເລືອກຜິດ 1..." class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
+          <input type="text" id="admin-new-q-wrong2" placeholder="ຕົວເລືອກຜິດ 2..." class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
+          <input type="text" id="admin-new-q-wrong3" placeholder="ຕົວເລືອກຜິດ 3..." class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
+        </div>
+
+        <div id="admin-questions-list" class="space-y-2 max-h-[380px] overflow-y-auto"></div>
       </div>
     </section>
 
@@ -1499,7 +1860,6 @@
     // ຄັງຄຳຖາມແຍກຕາມວິຊາ (history, geography, civic) ແລະ ແຍກຕາມຫ້ອງ (m1 - m7)
     // =========================================================================
     const QUESTION_BANK = {
-      // 1. ວິຊາ ປະຫວັດສາດ
       history: {
         m1: [
           { question: "ປະຫວັດສາດແມ່ນວິທະຍາສາດທີ່ສຶກສາກ່ຽວກັບຫຍັງ?", choices: ["ເຫດການທີ່ເກີດຂຶ້ນໃນອະດີດຂອງມະນຸດ", "ການຄາດຄະເນອະນາຄົດ", "ການປ່ຽນແປງຂອງດິນຟ້າອາກາດ", "ການຄຳນວນຕົວເລກ"], answer: "ເຫດການທີ່ເກີດຂຶ້ນໃນອະດີດຂອງມະນຸດ" },
@@ -1522,16 +1882,53 @@
           { question: "ຂະບວນການຕໍ່ສູ້ຂອງເຈົ້າຟ້າປັດໄຈ ເກີດຂຶ້ນໃນລະຫວ່າງປີໃດ?", choices: ["ຄ.ສ 1918 - 1922", "ຄ.ສ 1901 - 1903", "ຄ.ສ 1945 - 1954", "ຄ.ສ 1893 - 1895"], answer: "ຄ.ສ 1918 - 1922" }
         ],
         m6: [
-          { question: "ປະເທດລາວໄດ້ປະກາດເອກະລາດຕໍ່ໂລກຄັ້ງທຳອິດໃນວັນທີເດືອນປີໃດ?", choices: ["12 ຕຸລາ 1945", "2 ທັນວາ 1975", "20 ມັງກອນ 1949", "22 ມີນາ 1955"], answer: "12 ຕຸລາ 1945" },
-          { question: "ກອງທັບປະຊາຊົນລາວ ໄດ້ຮັບການສ້າງຕັ້ງຂຶ້ນໃນວັນທີເດືອນປີໃດ?", choices: ["20 ມັງກອນ 1949", "12 ຕຸລາ 1945", "22 ມີນາ 1955", "2 ທັນວາ 1975"], answer: "20 ມັງກອນ 1949" }
+            { question: "ນັກບິນອາວະກາດຄົນທຳອິດຂອງໂລກທີ່ບິນອ້ອມຈັກກະວານ ມີຊື່ວ່າແນວໃດ?.", choices: ["ທ່ານ ຈອນ ກະເລນ","ທ່ານ ມິວ ອາມສະຕຣອງ","ທ່ານ ຢູຣີ ກາກາຣີນ","ທ່ານ ອາເລັກເຊີ ເລໂອນອບ"], answer: "ທ່ານ ຢູຣີ ກາກາຣີນ" },
+  { question: "ຈຸດປະສົງຂອງການສ້າງຕັ້ງ ກຸ່ມນາໂຕ (NATO) ເພື່ອຫຍັງ?", choices: ["ປາບປາມຂະບວນກຳມະກອນ","ຢຸດຢັ້ງໄພຄຸກຄາມຈາກ ສປ ຈີນ","ປາບປາມຂະບວນການປະຕິວັດ","ຢຸດຢັ້ງໄພຄຸກຄາມຈາກສະຫະພາບໂຊວຽດ"], answer: "ຢຸດຢັ້ງໄພຄຸກຄາມຈາກສະຫະພາບໂຊວຽດ" },
+  { question: "ພາຍຫຼັງສົງຄາມໂລກຄັ້ງທີ II ຍີ່ປຸ່ນກ້າວຂຶ້ນສູ່ການເປັນມະຫາອຳນາດທາງດ້ານໃດ?.", choices: ["ດ້ານການເມືອງ","ດ້ານເສດຖະກິດ","ດ້ານການທະຫານ","ດ້ານວິທະຍາສາດ"], answer: "ດ້ານເສດຖະກິດ" },
+  { question: "ວັນທີ 2 ກໍລະກົດ ປີ ຄສ 1976 ແມ່ນວັນສຳຄັນຫຍັງ ຂອງຫວຽດນາມ?", choices: ["ສ້າງຕັ້ງພັກກອມມູນິດ","ຍຶດອຳນາດຈາກອາເມຣິກາ","ສະຖາປະນາ ສປ ຫວຽດນາມ","ໂຮມຫວຽດນາມເປັນເອກະພາບ"], answer: "ໂຮມຫວຽດນາມເປັນເອກະພາບ" },
+  { question: "ຈຸດປະສົງຕົ້ນຕໍ ພາໃຫ້ມີການສ້າງຕັ້ງອົງການສະຫະປະຊາຊາດ ແມ່ນຫຍັງ?", choices: ["ເພື່ອເປີດກວ້າງສາຍພົວພັນທາງການທູດ","ເພື່ອປ້ອງກັນບໍ່ໃຫ້ເກີດສົງຄາມລະຫວ່າງປະເທດ","ເພື່ອຮັກສາສັນຕິພາບ ແລະ ຄວາມໝັ້ນຄົງຂອງໂລກ","ເພື່ອປະຕິບັດໜ້າທີ່ຕ່າງໆທີ່ກຳນົດໄວ້ໃນສົນທິສັນຍາສັນຕິພາບ"], answer: "ເພື່ອຮັກສາສັນຕິພາບ ແລະ ຄວາມໝັ້ນຄົງຂອງໂລກ" },
+  { question: "ສົງຄາມເຢັນແມ່ນສົງຄາມແນວໃດ?", choices: ["ສົງຄາມພາຍໃນປະເທດ","ສົງຄາມລະຫວ່າງປະເທດ","ສົງຄາມທີ່ໃຊ້ກຳລັງ ແລະ ອາວຸດ","ສົງຄາມທີ່ບໍ່ໃຊ້ກຳລັງ ແລະ ອາວຸດ"], answer: "ສົງຄາມທີ່ບໍ່ໃຊ້ກຳລັງ ແລະ ອາວຸດ" },
+  { question: "ການປະຕິວັດອຸດສາຫະກຳຄັ້ງທຳອິດ ເກີດຂຶ້ນຢູ່ປະເທດໃດ?", choices: ["ຝຣັ່ງ","ອັງກິດ","ແອັດສະປາຍ","ປອກຕຸຍການ"], answer: "ອັງກິດ" },
+  { question: "ພັກປະຊາຊົນປະຕິວັດລາວ ມີຕົ້ນກຳເນີດມາຈາກໃສ?", choices: ["ພັກແຄ້ວນລາວ","ພັກກອມມູນິດຈີນ","ພັກກອມມູນິດອິນດູຈີນ","ພັກກອມມູນິດຫວຽດນາມ"], answer: "ພັກກອມມູນິດອິນດູຈີນ" },
+  { question: "ສອງແຂວງເຕົ້າໂຮມ ຂອງກຳລັງການປະຕິວັດລາວ ມີແຂວງໃດແດ່?", choices: ["ຜົ້ງສາລີ ແລະ ຫົວພັນ","ວຽງຈັນ ແລະ ຫົວພັນ","ຫົວພັນ ແລະ ຊຽງຂວາງ","ຫຼວງພະບາງ ແລະ ວຽງຈັນ"], answer: "ຜົ້ງສາລີ ແລະ ຫົວພັນ" },
+  { question: "ປະເທດໃດ ທີ່ນຳເອົາອາວຸດຮ້າຍແຮງມາຖິ້ມໃສ່ລາວຫຼາຍທີ່ສຸດ?.", choices: ["ເຢຍລະມັນ","ອາເມຣິກາ","ຍີ່ປຸ່ນ","ຝຣັ່ງ"], answer: "ອາເມຣິກາ" },
+  { question: "ຂໍ້ໃດ ແມ່ນຄວາມໝາຍປະຫວັດສາດຂອງການສະຖາປະນາ ສປປ ລາວ?", choices: ["ປະເທດລາວມີສັນຕິພາບ ແລະ ເປັນກາງ","ປະເທດລາວມີເສລີພາບ ແລະ ອະທິປະໄຕ","ປະຊາຊົນລາວຫຼຸດພົ້ນອອກຈາກລະບອບທຶນນິຍົມ","ລົບລ້າງລະບອບລ່າເມືອງຂຶ້ນແບບເກົ່າ ແລະ ແບບໃໝ່"], answer: "ລົບລ້າງລະບອບລ່າເມືອງຂຶ້ນແບບເກົ່າ ແລະ ແບບໃໝ່" },
+  { question: "ໜ້າທີ່ຕົ້ນຕໍ ແລະ ຮີບດ່ວນຂອງອຳນາດການປົກຄອງໃໝ່ໃນໄລຍະຕົ້ນ ສປປ ລາວ ແມ່ນຫຍັງ?", choices: ["ຟື້ນຟູບູລະນະເສດຖະກິດ","ຂະຫຍາຍເສັ້ນທາງຄົມມະນາຄົມ","ປັບປຸງສາຍພົວພັນການທູດກັບຈີນ","ຂະຫຍາຍຕາໜ່າງການຄ້າກັບຫວຽດນາມ"], answer: "ຟື້ນຟູບູລະນະເສດຖະກິດ" },
+  { question: "ຍ້ອນຫຍັງ ແນວທາງການປ່ຽນແປງໃໝ່ຂອງພັກປະຊາຊົນປະຕິວັດລາວ (ປີ ຄສ 1986) ຈຶ່ງຖືເອົາເສດຖະກິດເປັນບັນຫາສຳຄັນ ແລະ ໃຈກາງ?", choices: ["ການເປີດປະຕູສູ່ພາຍນອກ","ຂະຫຍາຍກຳລັງການຜະລິດ","ແກ້ໄຂຊີວິດການເປັນຢູ່ຂອງປະຊາຊົນ","ລົບລ້າງລະບົບບໍລິຫານເກື້ອກູນ"], answer: "ແກ້ໄຂຊີວິດການເປັນຢູ່ຂອງປະຊາຊົນ" },
+  { question: "ຜົນກະທົບໃດ ທີ່ເກີດຈາກການທ່ອງທ່ຽວກະທົບຕໍ່ສິ່ງແວດລ້ອມ ຫຼາຍທີ່ສຸດ?", choices: ["ນ້ຳເປື້ອນ","ຂີ້ເຫຍື້ອເພີ່ມຂຶ້ນ","ຄວັນພິດຫຼາຍ","ທຳມະຊາດຖືກທຳລາຍ"], answer: "ທຳມະຊາດຖືກທຳລາຍ" },
+  { question: "ປະເທດລາວຕັ້ງຢູ່ໃສ?", choices: ["ອາຊີຕາເວັນຕົກສ່ຽງໃຕ້","ອາຊີຕາເວັນຕົກສ່ຽງເໜືອ","ອາຊີຕາເວັນອອກສ່ຽງໃຕ້","ອາຊີຕາເວັນອອກສ່ຽງເໜືອ"], answer: "ອາຊີຕາເວັນອອກສ່ຽງໃຕ້" },
+  { question: "ສາຍພູແດນດິນເປັນຊາຍແດນທຳມະຊາດລະຫວ່າງ ສປປ ລາວ ກັບປະເທດໃດ?", choices: ["ຈີນ","ໄທ","ມຽນມາ","ຫວຽດນາມ"], answer: "ຫວຽດນາມ" },
+  { question: "ຍ້ອນສາເຫດຕົ້ນຕໍໃດ ຈຶ່ງເຮັດໃຫ້ລະດູແລ້ງໃນປະເທດລາວມີອາກາດໜາວເຢັນ?.", choices: ["ປ່າໄມ້","ພູມສັນຖານ","ມວນອາກາດຊີເບຣີ","ມວນອາກາດມະຫາສະໝຸດ"], answer: "ມວນອາກາດຊີເບຣີ" },
+  { question: "ແມ່ນ້ຳໃດ ໃນປະເທດລາວກຳເນີດຈາກສາຍພູພາກເໜືອຂອງບ້ານລານຕຸຍ?", choices: ["ນ້ຳທາ","ນ້ຳອູ","ນ້ຳແບ່ງ","ນ້ຳຄານ"], answer: "ນ້ຳອູ" },
+  { question: "ທິດທາງໃນການປົກປັກຮັກສາຊັບພະຍາກອນທຳມະຊາດຂອງພັກ ແລະ ລັດຖະບານ ສປປ ລາວ ມີແນວໃດ?", choices: ["ຄຸ້ມຄອງລາຄາສິນຄ້າພາຍໃນປະເທດ","ສຳຫຼວດເນື້ອທີ່ດິນ ແລະ ກະສິກຳເພື່ອຈັດສັນ","ຂະຫຍາຍຂະແໜງເສດຖະກິດຕ່າງໆໄປສູ່ຂຶ້ນນະບິດ","ຫຼຸດຜ່ອນການຂຸດຄົ້ນໄມ້ ແລະ ການເຮັດໄຮ່ແລ້ວຫັນລົງມາເຮັດນາ"], answer: "ຫຼຸດຜ່ອນການຂຸດຄົ້ນໄມ້ ແລະ ການເຮັດໄຮ່ແລ້ວຫັນລົງມາເຮັດນາ" },
+  { question: "ແຫຼ່ງທ່ອງທ່ຽວໃດ ຕັ້ງຢູ່ເຂດພາກເໜືອຂອງປະເທດລາວ?", choices: ["ຖ້ຳຕິ່ງ","ຖ້ຳຈັງ","ຖ້ຳພະປາຝາ","ຖ້ຳນາງມິກແອ່ນ"], answer: "ຖ້ຳຕິ່ງ" },
+  { question: "ແຂວງໃດ ຕັ້ງຢູ່ເຂດພາກກາງຂອງປະເທດລາວ?.", choices: ["ເຊກອງ","ສາລະວັນ","ອັດຕະປື","ສະຫວັນນະເຂດ"], answer: "ສະຫວັນນະເຂດ" },
+  { question: "ຖ້າປະຊາກອນລາວມີການຫຼັ່ງໄຫຼເຂົ້າສູ່ຕົວເມືອງຫຼາຍ ພາໃຫ້ເຂດຊຸມນະບົດເກີດມີບັນຫາຫຍັງ?", choices: ["ໄພວ່າງງານ","ອາຊະຍາກຳເພີ່ມຂຶ້ນ","ຂາດທຳລັງແຮງງານ","ສິ່ງແວດລ້ອມເສື່ອມໂຊມ"], answer: "ຂາດທຳລັງແຮງງານ" },
+  { question: "ຄອບຄົວແມ່ນຫຍັງ?", choices: ["ຫົວໜ່ວຍການເມືອງຂັ້ນພື້ນຖານ","ຫົວໜ່ວຍການປົກຄອງຂັ້ນພື້ນຖານ","ຫົວໜ່ວຍການຜະລິດຂັ້ນພື້ນຖານ","ຫົວໜ່ວຍຈັດຕັ້ງສັງຄົມຂັ້ນພື້ນຖານ"], answer: "ຫົວໜ່ວຍຈັດຕັ້ງສັງຄົມຂັ້ນພື້ນຖານ" },
+  { question: "ການກະສິກຳແມ່ນຫຍັງ?", choices: ["ການຕິຄຳ ແລະ ຖຸກແສ່ວ","ການປູກຝັງ ແລະ ລ້ຽງສັດ","ການຕ່ຳແຜ່ນ ແລະ ຕິເຫຼັກ","ການແຕ້ມ ແລະ ຄວັດລວດລາຍ"], answer: "ການປູກຝັງ ແລະ ລ້ຽງສັດ" },
+  { question: "ບົດບາດຂອງຫັດຖະກຳແມ່ນແນວໃດ?.", choices: ["ສະໜອງສະບຽງອາຫານ","ມີໜ້າທີ່ໃນການຈຳລະຈອນສິນຄ້າ","ສະໜອງວັດຖຸອຸປະກອນໃນການດຳລົງຊີວິດ","ຊ່ວຍໃຫ້ການພົວພັນການຄ້າກັບຕ່າງປະເທດ"], answer: "ສະໜອງວັດຖຸອຸປະກອນໃນການດຳລົງຊີວິດ" },
+  { question: "ແມ່ນ້ຳໃດ ເປັນເສັ້ນທາງຄົມມະນາຄົມທີ່ສຳຄັນກວ່າໝູ່ໃນ ສປປ ລາວ?", choices: ["ນ້ຳຂອງ","ນ້ຳງື່ມ","ນ້ຳຊຳ","ນ້ຳເຊກອງ"], answer: "ນ້ຳຂອງ" },
+  { question: "ແນວທາງນະໂຍບາຍໃນການຊຸກຍູ້ ແລະ ຄຸ້ມຄອງວຽກງານການຄ້າຂອງລັດຖະບານ ສປປ ລາວ ມີແນວໃດ?", choices: ["ມີໜ້າທີ່ຄຸ້ມຄອງການຜະລິດສິນຄ້າ","ຄຸ້ມຄອງສິນຄ້ານຳເຂົ້າຈາກຕ່າງປະເທດ","ແບ່ງຂັ້ນຄຸ້ມຄອງທຳມະຊາດໃຫ້ແກ່ທ້ອງຖິ່ນ","ຊ່ວຍໃຫ້ການຄຸ້ມຄອງທ້ອງຖິ່ນກັບຫົວໜ່ວຍການຜະລິດທັນເວລາ"], answer: "ຄຸ້ມຄອງສິນຄ້ານຳເຂົ້າຈາກຕ່າງປະເທດ" },
+  { question: "ພວກເຮົາຄວນປະຕິບັດຕໍ່ກັບໝູ່ເພື່ອນທີ່ຂາດຄວາມຍຸຕິທຳຄືແນວໃດ?", choices: ["ຕຳນິສົ່ງຂ່າວ","ເຄົາລົບນັບຖື","ໃຫ້ກຳລັງໃຈ","ເມີນເສີຍຕໍ່ການກະທຳ"], answer: "ຕຳນິສົ່ງຂ່າວ" },
+  { question: "ຂໍ້ໃດ ທີ່ຄວນຫຼີກເວັ້ນໃນການຝຶກຝົນຫຼໍ່ຫຼອມຄວາມເປັນເຈົ້າຕົນເອງ?", choices: ["ການປະຢັດມັດທະຍັດ","ດຸໝັ່ນຂະຫຍັນພຽນ","ເອື້ອຍອີງໃສ່ແຕ່ຄົນອື່ນ","ຍົກສູງຜົນປະໂຫຍດສ່ວນລວມ"], answer: "ເອື້ອຍອີງໃສ່ແຕ່ຄົນອື່ນ" },
+  { question: "ທຸກຄົນມີສິດປະກອບຄວາມຄິດເຫັນຕໍ່ການປະຕິບັດວຽກງານ ສະແດງເຖິງຫຍັງ?", choices: ["ມີແບບແຜນ","ມີມາລະຍາດ","ມີຄວາມສາມັກຄີ","ມີປະຊາທິປະໄຕ"], answer: "ມີປະຊາທິປະໄຕ" },
+  { question: "ຂໍ້ໃດ ທີ່ຄວນຫຼີກເວັ້ນໃນການສ້າງຄວາມສາມັກຄີມິດຕະພາບກັບບັນດາປະຊາຊາດໃນໂລກ?.", choices: ["ຄວາມຂັດແຍ່ງ","ຮ່ວມມືດ້ານການສຶກສາ","ດຶງດູດການລົງທຶນ","ເພີ່ມມິດຫຼຸດຜ່ອນສັດຕູ"], answer: "ຄວາມຂັດແຍ່ງ" },
+  { question: "ອີງໃສ່ຫຍັງ ເປັນຕົ້ນຕໍໃນການຮ່ວມມືກັບສາກົນ?", choices: ["ການຢ້ຽມຢາມຂອງຜູ້ນຳ","ຄວາມສະໜິດສະໜົມ","ຕ່າງຝ່າຍຕ່າງມີຜົນປະໂຫຍດ","ຍາດແຍ່ງເອົາທຶນການລົງທຶນ"], answer: "ຕ່າງຝ່າຍຕ່າງມີຜົນປະໂຫຍດ" },
+  { question: "ຢາກເປັນຄົນທີ່ມີຫົວຄິດປະດິດສ້າງໃນການດຳລົງຊີວິດຕ້ອງເຮັດແນວໃດ?", choices: ["ປະຕິບັດຕາມຄຳແນະນຳ","ນຳໃຊ້ຄວາມຮູ້ທີ່ໄດ້ຮຽນມາ","ປະຕິບັດຕາມຄວາມຊິນເຄີຍ","ນຳໃຊ້ສິ່ງປະດິດຂອງຄົນອື່ນ"], answer: "ນຳໃຊ້ຄວາມຮູ້ທີ່ໄດ້ຮຽນມາ" },
+  { question: "ການເຮັດວຽກດ້ວຍຄວາມຮັບຜິດຊອບ ສະແດງອອກແນວໃດ?.", choices: ["ເຮັດວຽກຕາມຄຳສັ່ງ","ເຮັດຕາມຫຼັກການ","ເຮັດດ້ວຍຄວາມໝັ້ນໃຈ","ເຮັດຜິດພາດຕ້ອງຫາວິທີແກ້ໄຂ"], answer: "ເຮັດຜິດພາດຕ້ອງຫາວິທີແກ້ໄຂ" },
+  { question: "ຂໍ້ໃດ ແມ່ນອຸດົມການຂອງໄວໜຸ່ມລາວໃນໄລຍະຕໍ່ສູ້ກູ້ຊາດ?", choices: ["ເຂົ້າຮ່ວມການຕໍ່ສູ້ກູ້ຊາດ","ແຂ່ງຂັນກັນດ້ານກິລາ","ແຂ່ງຂັນເພີ່ມພູນຜະລິດຜົນ","ເຂົ້າຮ່ວມຂະບວນລວມໝູ່"], answer: "ເຂົ້າຮ່ວມການຕໍ່ສູ້ກູ້ຊາດ" },
+  { question: "ປັດໄຈໃດ ທີ່ເປັນພື້ນຖານໃນການຫັນເປັນອຸດສາຫະກຳ ແລະ ທັນສະໄໝ?", choices: ["ພະລັງງານໄຟຟ້າ","ຊັບພະຍາກອນມະນຸດ","ສົ່ງເສີມການທ່ອງທ່ຽວ","ການຂຸດຄົ້ນແຮ່ທາດຕ່າງໆ"], answer: "ຊັບພະຍາກອນມະນຸດ" },
+  { question: "ຂໍ້ໃດ ແມ່ນໂທດດັດສ້າງ?", choices: ["ປົດສິດເລືອກຕັ້ງ","ປັບໃໝ","ຕັດອິດສະຫຼະພາບ","ບໍ່ຕັດອິດສະຫຼະພາບ"], answer: "ບໍ່ຕັດອິດສະຫຼະພາບ" },
+  { question: "ການຄຸ້ມຄອງລັດ-ຄຸ້ມຄອງສັງຄົມ ແມ່ນສິດ ແລະ ໜ້າທີ່ຂອງໃຜ?", choices: ["ທະຫານ-ຕຳຫຼວດ","ໄວໜຸ່ມລາວທຸກຄົນ","ພົນລະເມືອງລາວທຸກຄົນ","ພະນັກງານຂອງລັດ"], answer: "ພົນລະເມືອງລາວທຸກຄົນ" },
+  { question: "ຕ້ອງເພີ່ມທະວີຄວາມເປັນເຈົ້າໃນວຽກງານໃດ ຈຶ່ງຮັກສາຜືນແຜ່ນດິນຂອງຊາດໄວ້ໃຫ້ໝັ້ນຄົງ?", choices: ["ວຽກງານການເມືອງ-ແນວຄິດ","ວຽກງານເສດຖະກິດ-ການເມືອງ","ວຽກງານວັດທະນະທຳ-ສັງຄົມ","ວຽກງານປ້ອງກັນຊາດ-ປ້ອງກັນຄວາມສະຫງົບ"], answer: "ວຽກງານປ້ອງກັນຊາດ-ປ້ອງກັນຄວາມສະຫງົບ" },
+  { question: "ຄົນທີ່ຕື່ນຕົວປະຕິບັດກົດໝາຍຢ່າງຖືກຕ້ອງ ແມ່ນຄົນແນວໃດ?", choices: ["ມີຄຸນສົມບັດ","ມີປະສົບການ","ມີນ້ຳໃຈເສຍສະຫຼະ","ມີຄວາມສາມາດ"], answer: "ມີຄຸນສົມບັດ" },
+
         ],
         m7: [
           { question: "ສະຖາປະນາ ສາທາລະນະລັດ ປະຊາທິປະໄຕ ປະຊາຊົນລາວ ໃນວັນທີເດືອນປີໃດ?", choices: ["2 ທັນວາ 1975", "12 ຕຸລາ 1945", "22 ມີນາ 1955", "15 ສິງຫາ 1991"], answer: "2 ທັນວາ 1975" },
           { question: "ສົງຄາມໂລກຄັ້ງທີ II ສິ້ນສຸດລົງໃນປີ ຄ.ສ ໃດ?", choices: ["ຄ.ສ 1945", "ຄ.ສ 1918", "ຄ.ສ 1939", "ຄ.ສ 1954"], answer: "ຄ.ສ 1945" }
         ]
       },
-
-      // 2. ວິຊາ ພູມສາດ
       geography: {
         m1: [
           { question: "ໜ່ວຍໂລກຂອງເຮົາມີຮູບຮ່າງຄ້າຍຄືຫຍັງ?", choices: ["ຮູບໜ່ວຍກົມແປຢູ່ສອງຂົ້ວໂລກ", "ຮູບສີ່ຫຼ່ຽມ", "ຮູບແບນຄືແຜ່ນຈານ", "ຮູບສາມຫຼ່ຽມ"], answer: "ຮູບໜ່ວຍກົມແປຢູ່ສອງຂົ້ວໂລກ" },
@@ -1562,8 +1959,6 @@
           { question: "ຂະແໜງການໃດທີ່ເປັນພື້ນຖານຕົ້ນຕໍຂອງເສດຖະກິດລາວ?", choices: ["ກະສິກຳ ແລະ ປ່າໄມ້", "ອຸດສາຫະກຳໜັກ", "ການບິນອະວະກາດ", "ການຜະລິດລົດຍົນ"], answer: "ກະສິກຳ ແລະ ປ່າໄມ້" }
         ]
       },
-
-      // 3. ວິຊາ ສຶກສາພົນລະເມືອງ
       civic: {
         m1: [
           { question: "ຂໍ້ໃດສະແດງເຖິງຄວາມກະຕັນຍູຮູ້ບຸນຄຸນຕໍ່ພໍ່ແມ່?", choices: ["ຕັ້ງໃຈຮ່ຳຮຽນ ແລະ ເຊື່ອຟັງຄຳສັ່ງສອນ", "ຖຽງພໍ່ແມ່ເວລາຖືກຕັກເຕືອນ", "ຫຼິ້ນເກມໝົດມື້ບໍ່ຊ່ວຍວຽກເຮືອນ", "ໃຊ້ຈ່າຍຟຸມເຟືອຍ"], answer: "ຕັ້ງໃຈຮ່ຳຮຽນ ແລະ ເຊື່ອຟັງຄຳສັ່ງສອນ" },
@@ -1612,6 +2007,22 @@
       { key: 'm7', label: 'ມ.7' }
     ];
 
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const el = document.createElement('div');
+      const cls = type === 'success' ? 'toast-success' : (type === 'error' ? 'toast-error' : (type === 'warn' ? 'toast-warn' : ''));
+      el.className = `toast-item ${cls}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateX(20px)';
+        el.style.transition = 'all 0.25s ease';
+        setTimeout(() => el.remove(), 260);
+      }, 3200);
+    }
+
     function createDefaultLevels() {
       const levels = {};
       ['history', 'geography', 'civic'].forEach(subj => {
@@ -1643,11 +2054,12 @@
     }
 
     let currentUser = null;
+    let isAdminLoggedIn = false;
     let userLevels = createDefaultLevels();
-    let userProfileData = { coins: 0, streak: 0, lastPlayedDate: '', clanId: null };
+    let userProfileData = { coins: 0, streak: 0, lastPlayedDate: '', clanId: null, pendingClanRequest: null };
     let activeSubject = null;
     let activeGrade = null;
-    let activeSoloSubmode = 'exam'; // 'exam', 'timed', 'learn', 'blitz', 'redemption'
+    let activeSoloSubmode = 'exam';
     let quizQuestions = [];
     let userAnswers = [];
     let currentQIndex = 0;
@@ -1660,17 +2072,17 @@
     let globalCooldownInterval = null;
     let activeWrongReportTab = 'history';
     let wrongReportCache = {};
-    let lastWrongReportViewed = null;
     let currentWrongReportList = [];
     let currentWrongReportIndex = 0;
 
-    // Multiplayer State
+    // Multiplayer State & Big-Screen Scoreboard Tracking
     let mpRoomCode = null;
     let mpRoomListenerRef = null;
     let mpRoomData = null;
     let mpSelectedMultiplier = 1;
     let mpLocalPhaseTimerInterval = null;
     let mpResolvedRoundKey = null;
+    let prevVsScores = null;
 
     function canonicalValue(value) {
       if (value === null || value === undefined) return '';
@@ -1739,20 +2151,32 @@
 
       switchAuthMode(mode) {
         const isLogin = mode === 'login';
+        const isRegister = mode === 'register';
+        const isAdmin = mode === 'admin';
+
         document.getElementById('form-login').classList.toggle('hidden', !isLogin);
-        document.getElementById('form-register').classList.toggle('hidden', isLogin);
+        document.getElementById('form-register').classList.toggle('hidden', !isRegister);
+        document.getElementById('form-admin').classList.toggle('hidden', !isAdmin);
 
         document.getElementById('auth-tab-login').className = isLogin
-          ? "py-2.5 rounded-xl font-bold text-sm bg-indigo-600 text-white shadow transition"
-          : "py-2.5 rounded-xl font-bold text-sm text-slate-400 hover:text-white transition";
-        document.getElementById('auth-tab-register').className = !isLogin
-          ? "py-2.5 rounded-xl font-bold text-sm bg-emerald-600 text-white shadow transition"
-          : "py-2.5 rounded-xl font-bold text-sm text-slate-400 hover:text-white transition";
+          ? "py-2 rounded-xl font-bold text-xs sm:text-sm bg-indigo-600 text-white shadow transition"
+          : "py-2 rounded-xl font-bold text-xs sm:text-sm text-slate-400 hover:text-white transition";
+        document.getElementById('auth-tab-register').className = isRegister
+          ? "py-2 rounded-xl font-bold text-xs sm:text-sm bg-emerald-600 text-white shadow transition"
+          : "py-2 rounded-xl font-bold text-xs sm:text-sm text-slate-400 hover:text-white transition";
+        document.getElementById('auth-tab-admin').className = isAdmin
+          ? "py-2 rounded-xl font-bold text-xs sm:text-sm bg-rose-600 text-white shadow transition"
+          : "py-2 rounded-xl font-bold text-xs sm:text-sm text-rose-400 hover:text-rose-200 transition";
 
-        document.getElementById('auth-title').innerText = isLogin ? "ເຂົ້າສູ່ລະບົບ" : "ສ້າງບັນຊີໃໝ່";
-        document.getElementById('auth-subtitle').innerText = isLogin
-          ? "ປ້ອນຊື່ບັນຊີ ແລະ ລະຫັດຜ່ານເພື່ອບັນທຶກຄະແນນ"
-          : "ຕັ້ງຊື່ບັນຊີ ແລະ ລະຫັດຜ່ານດ້ວຍຕົວທ່ານເອງ";
+        if (isAdmin) {
+          document.getElementById('auth-title').innerText = "ເຂົ້າສູ່ລະບົບ Admin";
+          document.getElementById('auth-subtitle').innerText = "ຈັດການຂໍ້ມູນຜູ້ໃຊ້, ແຄນ, ຂໍ້ຖືກ/ຂໍ້ຜິດ ແລະ ຄັງຄຳຖາມ";
+        } else {
+          document.getElementById('auth-title').innerText = isLogin ? "ເຂົ້າສູ່ລະບົບ" : "ສ້າງບັນຊີໃໝ່";
+          document.getElementById('auth-subtitle').innerText = isLogin
+            ? "ປ້ອນຊື່ບັນຊີ ແລະ ລະຫັດຜ່ານເພື່ອບັນທຶກຄະແນນ"
+            : "ຕັ້ງຊື່ບັນຊີ ແລະ ລະຫັດຜ່ານດ້ວຍຕົວທ່ານເອງ";
+        }
       },
 
       togglePasswordVisibility(inputId, btn) {
@@ -1767,14 +2191,37 @@
         }
       },
 
+      async handleAdminLogin() {
+        const adminUser = document.getElementById('admin-username').value.trim().toLowerCase();
+        const adminPass = document.getElementById('admin-password').value;
+
+        if (adminUser !== 'admin' || adminPass !== 'xxxx') {
+          showToast("ຊື່ Admin ຫຼື ລະຫັດຜ່ານບໍ່ຖືກຕ້ອງ!", "error");
+          return;
+        }
+
+        isAdminLoggedIn = true;
+        currentUser = {
+          key: 'admin',
+          username: 'Admin (ຜູ້ດູແລລະບົບ)',
+          isGuest: false,
+          isAdmin: true
+        };
+        userLevels = createDefaultLevels();
+        userProfileData = { coins: 9999, streak: 99, lastPlayedDate: '', clanId: null, pendingClanRequest: null };
+        this.updateHeaderBadge();
+        showToast("ເຂົ້າສູ່ລະບົບໃນຖານະ Admin ສຳເລັດ!", "success");
+        await this.showAdminScreen();
+      },
+
       async handleRegister() {
         const usernameRaw = document.getElementById('reg-username').value.trim();
         const password = document.getElementById('reg-password').value;
         const passwordConfirm = document.getElementById('reg-password-confirm').value;
 
-        if (usernameRaw.length < 3) return alert("ຊື່ບັນຊີຕ້ອງມີຢ່າງໜ້ອຍ 3 ຕົວອັກສອນ!");
-        if (password.length < 4) return alert("ລະຫັດຜ່ານຕ້ອງມີຢ່າງໜ້ອຍ 4 ຕົວອັກສອນ!");
-        if (password !== passwordConfirm) return alert("ລະຫັດຜ່ານຢືນຢັນບໍ່ກົງກັນ!");
+        if (usernameRaw.length < 3) return showToast("ຊື່ບັນຊີຕ້ອງມີຢ່າງໜ້ອຍ 3 ຕົວອັກສອນ!", "warn");
+        if (password.length < 4) return showToast("ລະຫັດຜ່ານຕ້ອງມີຢ່າງໜ້ອຍ 4 ຕົວອັກສອນ!", "warn");
+        if (password !== passwordConfirm) return showToast("ລະຫັດຜ່ານຢືນຢັນບໍ່ກົງກັນ!", "error");
 
         const userKey = normalizeUsernameKey(usernameRaw);
         const btn = document.getElementById('btn-reg-submit');
@@ -1785,7 +2232,7 @@
           const snapshot = await get(userRef);
 
           if (snapshot.exists()) {
-            alert("ຊື່ບັນຊີນີ້ມີຜູ້ໃຊ້ແລ້ວ! ກະລຸນາໃຊ້ຊື່ອື່ນ ຫຼື ໄປທີ່ໜ້າເຂົ້າສູ່ລະບົບ.");
+            showToast("ຊື່ບັນຊີນີ້ມີຜູ້ໃຊ້ແລ້ວ!", "warn");
             btn.disabled = false;
             return;
           }
@@ -1802,14 +2249,16 @@
             streak: 0,
             lastPlayedDate: '',
             clanId: null,
+            pendingClanRequest: null,
             loginCount: 1,
             lastLoginAt: Date.now(),
             createdAt: Date.now()
           });
 
+          isAdminLoggedIn = false;
           currentUser = { key: userKey, username: usernameRaw, isGuest: false };
           userLevels = defaultLevels;
-          userProfileData = { coins: 0, streak: 0, lastPlayedDate: '', clanId: null };
+          userProfileData = { coins: 0, streak: 0, lastPlayedDate: '', clanId: null, pendingClanRequest: null };
 
           localStorage.setItem('quiz_saved_username', usernameRaw);
           localStorage.setItem('quiz_auto_login_user', JSON.stringify({ key: userKey, username: usernameRaw }));
@@ -1817,9 +2266,10 @@
           this.startGlobalCooldownWatcher();
           this.updateHeaderBadge();
           this.showSubjects();
+          showToast("ສ້າງບັນຊີສຳເລັດ!", "success");
         } catch (err) {
           console.error(err);
-          alert("ເກີດຂໍ້ຜິດພາດໃນການສ້າງບັນຊີ!");
+          showToast("ເກີດຂໍ້ຜິດພາດໃນການສ້າງບັນຊີ!", "error");
         } finally {
           btn.disabled = false;
         }
@@ -1830,7 +2280,14 @@
         const password = document.getElementById('login-password').value;
         const remember = document.getElementById('remember-account').checked;
 
-        if (!usernameRaw || !password) return alert("ກະລຸນາປ້ອນຊື່ບັນຊີ ແລະ ລະຫັດຜ່ານ!");
+        if (!usernameRaw || !password) return showToast("ກະລຸນາປ້ອນຊື່ບັນຊີ ແລະ ລະຫັດຜ່ານ!", "warn");
+
+        if (normalizeUsernameKey(usernameRaw) === 'admin' && password === 'xxxx') {
+          document.getElementById('admin-username').value = 'admin';
+          document.getElementById('admin-password').value = password;
+          await this.handleAdminLogin();
+          return;
+        }
 
         const userKey = normalizeUsernameKey(usernameRaw);
         const btn = document.getElementById('btn-login-submit');
@@ -1841,7 +2298,7 @@
           const snapshot = await get(userRef);
 
           if (!snapshot.exists()) {
-            alert("ບໍ່ພົບບັນຊີນີ້ໃນລະບົບ! ກະລຸນາກວດສອບຊື່ບັນຊີ ຫຼື ກົດ 'ສ້າງບັນຊີໃໝ່'.");
+            showToast("ບໍ່ພົບບັນຊີນີ້ໃນລະບົບ!", "error");
             btn.disabled = false;
             return;
           }
@@ -1850,7 +2307,7 @@
           const passHash = await hashPassword(password);
 
           if (userData.passwordHash !== passHash) {
-            alert("ລະຫັດຜ່ານບໍ່ຖືກຕ້ອງ!");
+            showToast("ລະຫັດຜ່ານບໍ່ຖືກຕ້ອງ!", "error");
             btn.disabled = false;
             return;
           }
@@ -1858,6 +2315,7 @@
           const loginCount = Number(userData.loginCount || 0) + 1;
           await update(userRef, { loginCount, lastLoginAt: Date.now() });
 
+          isAdminLoggedIn = false;
           currentUser = { key: userKey, username: userData.username || usernameRaw, isGuest: false };
 
           if (remember) {
@@ -1871,9 +2329,10 @@
           this.startGlobalCooldownWatcher();
           this.updateHeaderBadge();
           this.showSubjects();
+          showToast(`ຍິນດີຕ້ອນຮັບ ${currentUser.username}`, "success");
         } catch (err) {
           console.error(err);
-          alert("ເກີດຂໍ້ຜິດພາດໃນການເຂົ້າສູ່ລະບົບ!");
+          showToast("ເກີດຂໍ້ຜິດພາດໃນການເຂົ້າສູ່ລະບົບ!", "error");
         } finally {
           btn.disabled = false;
         }
@@ -1881,9 +2340,10 @@
 
       loginAsGuest() {
         const guestId = 'guest_' + Math.floor(Math.random() * 8999 + 1000);
+        isAdminLoggedIn = false;
         currentUser = { key: guestId, username: 'ແຂກ (Guest)', isGuest: true };
         userLevels = createDefaultLevels();
-        userProfileData = { coins: 0, streak: 0, lastPlayedDate: '', clanId: null };
+        userProfileData = { coins: 0, streak: 0, lastPlayedDate: '', clanId: null, pendingClanRequest: null };
         cooldownUntilTimestamp = 0;
         this.startGlobalCooldownWatcher();
         this.updateHeaderBadge();
@@ -1891,7 +2351,7 @@
       },
 
       async loadUserData() {
-        if (!currentUser || currentUser.isGuest) {
+        if (!currentUser || currentUser.isGuest || isAdminLoggedIn) {
           userLevels = createDefaultLevels();
           return;
         }
@@ -1911,7 +2371,8 @@
               coins: Number(data.coins || 0),
               streak: Number(data.streak || 0),
               lastPlayedDate: data.lastPlayedDate || '',
-              clanId: data.clanId || null
+              clanId: data.clanId || null,
+              pendingClanRequest: data.pendingClanRequest || null
             };
             cooldownUntilTimestamp = Number(data.cooldownUntil || 0);
           }
@@ -1921,17 +2382,14 @@
         }
       },
 
-      // =========================================================================
-      // ລະບົບຕິດຕາມການຫຼິ້ນປະຈຳວັນ & ແຈກຫຼຽນລາງວັນ (Daily Login & Play Coins)
-      // =========================================================================
       async rewardDailyPlayIfEligible() {
-        if (!currentUser || currentUser.isGuest) return;
+        if (!currentUser || currentUser.isGuest || isAdminLoggedIn) return;
         const today = getTodayDateString();
-        if (userProfileData.lastPlayedDate === today) return; // ຮັບຫຼຽນຂອງມື້ນີ້ແລ້ວ
+        if (userProfileData.lastPlayedDate === today) return;
 
         const yesterday = getYesterdayDateString();
         const newStreak = (userProfileData.lastPlayedDate === yesterday) ? (userProfileData.streak + 1) : 1;
-        const earnedCoins = 10 + Math.min(newStreak * 2, 20); // 10 ຫຼຽນ + ໂບນັດຕໍ່ເນື່ອງ
+        const earnedCoins = 10 + Math.min(newStreak * 2, 20);
         const newCoins = userProfileData.coins + earnedCoins;
 
         userProfileData.coins = newCoins;
@@ -1964,9 +2422,6 @@
         document.getElementById('modal-daily-reward').classList.remove('hidden');
       },
 
-      // =========================================================================
-      // ລະບົບຄູລດາວ 1 ນາທີ (ເບິ່ງຂໍ້ມູນອື່ນໄດ້ ແຕ່ຫ້າມຫຼິ້ນຕອນຄູລດາວ)
-      // =========================================================================
       isCoolingDown() {
         return cooldownUntilTimestamp > Date.now();
       },
@@ -2010,7 +2465,7 @@
       },
 
       async saveUserProgress(subject, grade, newLevel) {
-        if (!currentUser || currentUser.isGuest) return;
+        if (!currentUser || currentUser.isGuest || isAdminLoggedIn) return;
         userLevels[subject][grade] = Math.min(newLevel, 5);
         try {
           await update(ref(db, `users/${currentUser.key}/levels/${subject}`), {
@@ -2027,10 +2482,12 @@
 
       updateHeaderBadge() {
         const loggedIn = !!currentUser;
+        const canUseClan = loggedIn && !currentUser.isGuest && !isAdminLoggedIn;
         document.getElementById('user-profile-badge').classList.toggle('hidden', !loggedIn);
-        document.getElementById('nav-btn-clan').classList.toggle('hidden', !loggedIn || currentUser.isGuest);
-        document.getElementById('header-coin-badge').classList.toggle('hidden', !loggedIn || currentUser.isGuest);
-        if (loggedIn && !currentUser.isGuest) {
+        document.getElementById('nav-btn-clan').classList.toggle('hidden', !canUseClan);
+        document.getElementById('nav-btn-admin').classList.toggle('hidden', !isAdminLoggedIn);
+        document.getElementById('header-coin-badge').classList.toggle('hidden', !canUseClan);
+        if (canUseClan) {
           document.getElementById('header-coin-badge').classList.add('flex');
         }
 
@@ -2038,21 +2495,25 @@
 
         document.getElementById('header-user-name').innerText = currentUser.username;
         document.getElementById('header-coin-count').innerText = userProfileData.coins;
-        document.getElementById('header-user-clan').innerText = userProfileData.clanId
-          ? `ແຄນ ID: ${userProfileData.clanId}`
-          : (currentUser.isGuest ? 'ບັນຊີແຂກ' : 'ຍັງບໍ່ມີແຄນ');
+        document.getElementById('header-user-clan').innerText = isAdminLoggedIn
+          ? 'ຜູ້ດູແລລະບົບ (Admin)'
+          : (userProfileData.clanId
+            ? `ແຄນ ID: ${userProfileData.clanId}`
+            : (currentUser.isGuest ? 'ບັນຊີແຂກ' : 'ຍັງບໍ່ມີແຄນ'));
 
         const hTot = this.getTotalSubjectLevel('history');
         const gTot = this.getTotalSubjectLevel('geography');
         const cTot = this.getTotalSubjectLevel('civic');
 
         document.getElementById('modal-profile-name').innerText = currentUser.username;
-        document.getElementById('modal-profile-id').innerText = currentUser.isGuest ? 'ບັນຊີແຂກ' : `@${currentUser.key}`;
+        document.getElementById('modal-profile-id').innerText = isAdminLoggedIn
+          ? 'ADMIN CONSOLE'
+          : (currentUser.isGuest ? 'ບັນຊີແຂກ' : `@${currentUser.key}`);
         document.getElementById('prof-coins').innerText = `${userProfileData.coins} ຫຼຽນ`;
         document.getElementById('prof-streak').innerText = `${userProfileData.streak} ວັນ`;
 
         const reportButton = document.getElementById('btn-open-wrong-report');
-        if (reportButton) reportButton.classList.toggle('hidden', !!currentUser.isGuest);
+        if (reportButton) reportButton.classList.toggle('hidden', !!currentUser.isGuest || isAdminLoggedIn);
 
         document.getElementById('prof-lvl-history').innerText = `${hTot} / 35 Level`;
         document.getElementById('prof-lvl-geography').innerText = `${gTot} / 35 Level`;
@@ -2070,6 +2531,7 @@
       logout() {
         this.detachMpListener();
         currentUser = null;
+        isAdminLoggedIn = false;
         userLevels = createDefaultLevels();
         cooldownUntilTimestamp = 0;
         localStorage.removeItem('quiz_auto_login_user');
@@ -2097,7 +2559,7 @@
           'screen-home', 'screen-subjects', 'screen-grades',
           'screen-mode-select', 'screen-solo-modes', 'screen-quiz',
           'screen-multiplayer', 'screen-clan', 'screen-leaderboard',
-          'screen-wrong-report', 'screen-diligence'
+          'screen-wrong-report', 'screen-diligence', 'screen-admin'
         ].forEach(id => document.getElementById(id).classList.add('hidden'));
       },
 
@@ -2188,7 +2650,7 @@
 
       async updateRedemptionCountBadge() {
         const badge = document.getElementById('redemption-count-badge');
-        if (!currentUser || currentUser.isGuest) {
+        if (!currentUser || currentUser.isGuest || isAdminLoggedIn) {
           badge.innerText = "ກະລຸນາເຂົ້າສູ່ລະບົບດ້ວຍບັນຊີເພື່ອໃຊ້ຄັງຂໍ້ຜິດ";
           return;
         }
@@ -2203,12 +2665,12 @@
       },
 
       // =========================================================================
-      // SOLO QUIZ MODES: 'exam', 'timed', 'learn', 'blitz', 'redemption'
+      // SOLO QUIZ MODES
       // =========================================================================
       async startSoloQuiz(submode) {
         if (!currentUser) return;
         if (this.isCoolingDown()) {
-          alert(`ທ່ານກຳລັງຕິດຄູລດາວ! ກະລຸນາລໍຖ້າອີກ ${this.getRemainingCooldownSeconds()} ວິນາທີ (ສາມາດເບິ່ງຂໍ້ມູນອື່ນໆໄດ້)`);
+          showToast(`ທ່ານກຳລັງຕິດຄູລດາວ! ລໍຖ້າອີກ ${this.getRemainingCooldownSeconds()} ວິນາທີ`, "warn");
           return;
         }
 
@@ -2220,13 +2682,11 @@
 
         const basePool = QUESTION_BANK[activeSubject]?.[activeGrade] || [];
         if (basePool.length === 0) {
-          alert("ຍັງບໍ່ມີຄຳຖາມໃນຫ້ອງນີ້!");
+          showToast("ຍັງບໍ່ມີຄຳຖາມໃນຫ້ອງນີ້!", "warn");
           return;
         }
 
-        // ກຽມຊຸດຄຳຖາມຕາມໂໝດຍ່ອຍ
         if (submode === 'learn') {
-          // ໂໝດຮຽນຮູ້: ຕອບໄປເລື້ອຍໆຈົນໝົດທຸກຄຳຖາມໃນຫ້ອງ
           quizQuestions = [...basePool].sort(() => Math.random() - 0.5).map(item => ({
             id: makeQuestionId(activeSubject, activeGrade, item.question),
             question: item.question,
@@ -2234,9 +2694,8 @@
             answer: item.answer
           }));
         } else if (submode === 'redemption') {
-          // ໂໝດສະສາງ: ດຶງຄຳຖາມຈາກຄັງຂໍ້ທີ່ຜິດ
           if (currentUser.isGuest) {
-            alert("ບັນຊີແຂກບໍ່ມີຄັງຂໍ້ຜິດ ກະລຸນາລັອກອິນດ້ວຍບັນຊີ!");
+            showToast("ບັນຊີແຂກບໍ່ມີຄັງຂໍ້ຜິດ!", "warn");
             return;
           }
           const snap = await get(ref(db, `users/${currentUser.key}/wrongReports/${activeSubject}`));
@@ -2246,7 +2705,7 @@
             .filter(x => !x.grade || x.grade === activeGrade);
 
           if (wrongItems.length === 0) {
-            alert("ຍອດຢ້ຽມ! ທ່ານບໍ່ມີຂໍ້ທີ່ຕອບຜິດຄ້າງຢູ່ໃນຫ້ອງນີ້ແລ້ວ!");
+            showToast("ຍອດຢ້ຽມ! ທ່ານບໍ່ມີຂໍ້ທີ່ຕອບຜິດຄ້າງໃນຫ້ອງນີ້ແລ້ວ!", "success");
             return;
           }
 
@@ -2258,7 +2717,6 @@
             masteryStreak: Number(item.masteryStreak || 0)
           }));
         } else {
-          // 'exam', 'timed', 'blitz' -> ສຸ່ມຄຳຖາມ 30 ຂໍ້ (ຫຼື 60 ຂໍ້ສຳລັບ blitz)
           const targetCount = submode === 'blitz' ? 60 : 30;
           quizQuestions = [];
           while (quizQuestions.length < targetCount) {
@@ -2277,7 +2735,6 @@
 
         userAnswers = new Array(quizQuestions.length).fill(null);
 
-        // ຕັ້ງຄ່າ UI ຫົວຂໍ້ ແລະ ເວລາ
         const info = SUBJECT_INFO[activeSubject];
         const gradeObj = GRADES.find(g => g.key === activeGrade);
         const submodeTitles = {
@@ -2298,7 +2755,6 @@
           ? `ລະດັບທີ ${currentLvl} (Level ${currentLvl})`
           : submodeTitles[submode];
 
-        // ສະແດງ/ຊ່ອນ ກ່ອງຄະແນນ Blitz ແລະ ກ່ອງເວລາ
         const blitzBox = document.getElementById('quiz-blitz-score-box');
         const timerBox = document.getElementById('quiz-timer-box');
         const footerControls = document.getElementById('quiz-footer-controls');
@@ -2326,7 +2782,6 @@
           this.startQuizTimer();
         }
 
-        // ໃຫ້ຫຼຽນລາງວັນປະຈຳວັນເມື່ອເຂົ້າຫຼິ້ນຕອບຄຳຖາມ
         this.rewardDailyPlayIfEligible();
 
         this.hideAllScreens();
@@ -2396,7 +2851,6 @@
         const qData = quizQuestions[currentQIndex];
         const isCorrect = valuesMatch(choiceText, qData.answer);
 
-        // 1. ໂໝດແຂ່ງຂັນ 1 ນາທີ (Blitz): ຖືກ +1, ຜິດ -1 (ຕິດລົບໄດ້)
         if (activeSoloSubmode === 'blitz') {
           userAnswers[currentQIndex] = choiceText;
           if (isCorrect) {
@@ -2405,7 +2859,7 @@
           } else {
             blitzScore -= 1;
             clickedBtn.classList.add('choice-wrong-flash');
-            if (currentUser && !currentUser.isGuest) {
+            if (currentUser && !currentUser.isGuest && !isAdminLoggedIn) {
               this.saveWrongAnswerReport({
                 id: qData.id,
                 grade: activeGrade,
@@ -2429,7 +2883,6 @@
           return;
         }
 
-        // 2. ໂໝດຮຽນຮູ້ (Learn) ຫຼື ໂໝດສະສາງ (Redemption): ສະແດງຜົນທັນທີ
         if (activeSoloSubmode === 'learn' || activeSoloSubmode === 'redemption') {
           if (learnQuestionAnswered) return;
           learnQuestionAnswered = true;
@@ -2438,7 +2891,6 @@
           const feedbackBox = document.getElementById('learn-feedback-box');
           feedbackBox.classList.remove('hidden');
 
-          // ໄຮໄລ້ປຸ່ມທີ່ຖືກ ແລະ ຜິດ
           Array.from(document.getElementById('choices-container').children).forEach(btn => {
             btn.disabled = true;
             if (valuesMatch(btn.innerText, qData.answer)) {
@@ -2449,13 +2901,12 @@
           });
 
           if (isCorrect) {
-            if (activeSoloSubmode === 'redemption') {
+            if (activeSoloSubmode === 'redemption' && currentUser && !currentUser.isGuest && !isAdminLoggedIn) {
               const newStreak = (qData.masteryStreak || 0) + 1;
               qData.masteryStreak = newStreak;
               document.getElementById('redemption-item-streak').innerText = `${newStreak} / 5 ຄັ້ງ`;
 
               if (newStreak >= 5) {
-                // ຕອບຖືກຄົບ 5 ຄັ້ງ -> ລຶບອອກຈາກຄັງຂໍ້ຜິດ!
                 await set(ref(db, `users/${currentUser.key}/wrongReports/${activeSubject}/${qData.id}`), null);
                 feedbackBox.className = "rounded-2xl p-4 text-center font-bold text-base border-2 bg-emerald-950 border-emerald-400 text-emerald-300";
                 feedbackBox.innerHTML = `<i class="fa-solid fa-circle-check mr-2"></i>ຍິນດີນຳ! ທ່ານຕອບຖືກຄົບ 5 ຄັ້ງແລ້ວ ຂໍ້ນີ້ໄດ້ຖືກລຶບອອກຈາກຄັງຂໍ້ຜິດຖາວອນ!`;
@@ -2475,7 +2926,7 @@
             feedbackBox.className = "rounded-2xl p-4 text-center font-bold text-base border-2 bg-rose-950/80 border-rose-500 text-rose-300";
             feedbackBox.innerHTML = `<i class="fa-solid fa-circle-xmark mr-2"></i>ຍັງບໍ່ຖືກ! ຄຳຕອບທີ່ຖືກຕ້ອງແມ່ນ: <span class="text-amber-300 underline">${qData.answer}</span>`;
 
-            if (currentUser && !currentUser.isGuest && activeSoloSubmode === 'learn') {
+            if (currentUser && !currentUser.isGuest && !isAdminLoggedIn && activeSoloSubmode === 'learn') {
               this.saveWrongAnswerReport({
                 id: qData.id,
                 grade: activeGrade,
@@ -2498,7 +2949,6 @@
           return;
         }
 
-        // 3. ໂໝດສອບ (Exam) ແລະ ໂໝດຈຳກັດເວລາ (Timed)
         userAnswers[currentQIndex] = choiceText;
         this.renderPaletteGrid();
         this.renderCurrentQuestion();
@@ -2528,9 +2978,8 @@
         this._submittingQuiz = true;
         this.clearQuizTimer();
 
-        // ກໍລະນີໂໝດແຂ່ງຂັນ 1 ນາທີ (Blitz)
         if (activeSoloSubmode === 'blitz') {
-          if (currentUser && !currentUser.isGuest) {
+          if (currentUser && !currentUser.isGuest && !isAdminLoggedIn) {
             try {
               const blitzRef = ref(db, `blitzLeaderboard/${activeSubject}/${activeGrade}/${currentUser.key}`);
               await runTransaction(blitzRef, cur => {
@@ -2556,7 +3005,6 @@
           return;
         }
 
-        // ກໍລະນີໂໝດສອບ (Exam) ແລະ ໂໝດຈຳກັດເວລາ (Timed)
         let hasWrong = false;
         let hasUnanswered = false;
         let correctCount = 0;
@@ -2580,7 +3028,7 @@
           }
         }
 
-        if (wrongEntries.length && currentUser && !currentUser.isGuest) {
+        if (wrongEntries.length && currentUser && !currentUser.isGuest && !isAdminLoggedIn) {
           try {
             await Promise.all(wrongEntries.map(entry => this.saveWrongAnswerReport(entry)));
           } catch (err) { console.error(err); }
@@ -2597,7 +3045,6 @@
           return;
         }
 
-        // ໂໝດສອບ (Exam): ຖ້າຜິດ ຫຼື ຕອບບໍ່ຄົບ -> ຕິດຄູລດາວ 1 ນາທີ
         if (hasWrong || hasUnanswered) {
           await this.handleQuizFailure(hasWrong ? "ທ່ານຕອບຄຳຖາມຜິດ!" : "ທ່ານຕອບຄຳຖາມບໍ່ຄົບ 30 ຂໍ້!");
         } else {
@@ -2608,8 +3055,8 @@
 
       async handleQuizFailure(reason) {
         this.clearQuizTimer();
-        cooldownUntilTimestamp = Date.now() + 60000; // ຄູລດາວ 1 ນາທີ (60,000 ms)
-        if (currentUser && !currentUser.isGuest) {
+        cooldownUntilTimestamp = Date.now() + 60000;
+        if (currentUser && !currentUser.isGuest && !isAdminLoggedIn) {
           try {
             await update(ref(db, `users/${currentUser.key}`), { cooldownUntil: cooldownUntilTimestamp });
           } catch (e) { console.error(e); }
@@ -2621,7 +3068,7 @@
 
       closeGameOverModal() {
         document.getElementById('modal-gameover').classList.add('hidden');
-        this.showSoloModes(); // ກັບໄປໜ້າໂໝດ ເພື່ອໃຫ້ຜູ້ໃຊ້ເບິ່ງຂໍ້ມູນອື່ນໆໄດ້ລະຫວ່າງຄູລດາວ
+        this.showSoloModes();
       },
 
       async handleQuizVictory() {
@@ -2732,10 +3179,10 @@
       },
 
       // =========================================================================
-      // WRONG ANSWER REPORT (ຄັງຂໍ້ທີ່ຕອບຜິດ)
+      // WRONG ANSWER REPORT
       // =========================================================================
       async saveWrongAnswerReport(entry) {
-        if (!currentUser || currentUser.isGuest || !activeSubject) return;
+        if (!currentUser || currentUser.isGuest || isAdminLoggedIn || !activeSubject) return;
         const reportRef = ref(db, `users/${currentUser.key}/wrongReports/${activeSubject}/${entry.id}`);
         await runTransaction(reportRef, currentData => {
           if (currentData === null) {
@@ -2760,14 +3207,14 @@
             correctAnswer: entry.correctAnswer,
             lastWrongAnswer: entry.selectedAnswer,
             count: Number(currentData.count || 0) + 1,
-            masteryStreak: 0, // ຖ້າຕອບຜິດອີກ ຣີເຊັດການສະສາງເປັນ 0
+            masteryStreak: 0,
             updatedAt: Date.now()
           };
         });
       },
 
       async showWrongReport() {
-        if (!currentUser || currentUser.isGuest) return;
+        if (!currentUser || currentUser.isGuest || isAdminLoggedIn) return;
         document.getElementById('modal-profile').classList.add('hidden');
         this.clearQuizTimer();
         this.hideAllScreens();
@@ -2876,7 +3323,7 @@
       },
 
       // =========================================================================
-      // MULTIPLAYER MODE (6-DIGIT ROOM, RED/BLUE/REFEREE, 1v1-5v5, x1/x2/x3)
+      // MULTIPLAYER MODE & BIG-SCREEN VS SCOREBOARD WITH DYNAMIC EFFECTS
       // =========================================================================
       showMultiplayerHub() {
         if (!currentUser || !activeSubject || !activeGrade) return this.showModeSelect();
@@ -2896,7 +3343,6 @@
 
       async createMultiplayerRoom() {
         if (!currentUser) return;
-        // ສ້າງລະຫັດຫ້ອງ 6 ຕົວເລກທັນທີ
         const code = String(Math.floor(100000 + Math.random() * 900000));
         const roomRef = ref(db, `mpRooms/${code}`);
 
@@ -2906,18 +3352,18 @@
           hostName: currentUser.username,
           subject: activeSubject,
           grade: activeGrade,
-          teamSize: 1, // 1v1 default
+          teamSize: 1,
           totalRounds: 5,
-          status: 'lobby', // 'lobby', 'playing', 'finished'
+          status: 'lobby',
           paused: false,
           currentRound: 1,
-          phase: 'pick', // 'pick' (10s), 'answer' (10s)
+          phase: 'pick',
           phaseEndsAt: 0,
           scores: { red: 0, blue: 0 },
           players: {
             [currentUser.key]: {
               username: currentUser.username,
-              role: 'red', // default red
+              role: 'red',
               clanId: userProfileData.clanId || null
             }
           },
@@ -2929,27 +3375,24 @@
           this.subscribeToMpRoom(code);
         } catch (e) {
           console.error(e);
-          alert("ສ້າງຫ້ອງບໍ່ສຳເລັດ!");
+          showToast("ສ້າງຫ້ອງບໍ່ສຳເລັດ!", "error");
         }
       },
 
       async joinMultiplayerRoom() {
         const code = document.getElementById('mp-join-code-input').value.trim();
         if (!/^\d{6}$/.test(code)) {
-          alert("ກະລຸນາປ້ອນລະຫັດຫ້ອງ 6 ຕົວເລກໃຫ້ຖືກຕ້ອງ!");
-          return;
+          return showToast("ກະລຸນາປ້ອນລະຫັດຫ້ອງ 6 ຕົວເລກໃຫ້ຖືກຕ້ອງ!", "warn");
         }
         try {
           const roomRef = ref(db, `mpRooms/${code}`);
           const snap = await get(roomRef);
           if (!snap.exists()) {
-            alert("ບໍ່ພົບຫ້ອງໝາຍເລກນີ້!");
-            return;
+            return showToast("ບໍ່ພົບຫ້ອງໝາຍເລກນີ້!", "error");
           }
           const room = snap.val();
           if (room.status !== 'lobby') {
-            alert("ຫ້ອງນີ້ເລີ່ມແຂ່ງຂັນໄປແລ້ວ!");
-            return;
+            return showToast("ຫ້ອງນີ້ເລີ່ມແຂ່ງຂັນໄປແລ້ວ!", "warn");
           }
           activeSubject = room.subject || activeSubject;
           activeGrade = room.grade || activeGrade;
@@ -2963,7 +3406,7 @@
           this.subscribeToMpRoom(code);
         } catch (e) {
           console.error(e);
-          alert("ເຂົ້າຫ້ອງບໍ່ສຳເລັດ!");
+          showToast("ເຂົ້າຫ້ອງບໍ່ສຳເລັດ!", "error");
         }
       },
 
@@ -2978,6 +3421,7 @@
         }
         mpRoomCode = null;
         mpRoomData = null;
+        prevVsScores = null;
       },
 
       async leaveMultiplayerRoom() {
@@ -3001,7 +3445,7 @@
 
         onValue(mpRoomListenerRef, snapshot => {
           if (!snapshot.exists()) {
-            alert("ຫ້ອງຖືກປິດແລ້ວ");
+            showToast("ຫ້ອງຖືກປິດແລ້ວ", "warn");
             this.detachMpListener();
             this.showMultiplayerHub();
             return;
@@ -3014,7 +3458,7 @@
       copyRoomCode() {
         if (!mpRoomCode) return;
         navigator.clipboard?.writeText(mpRoomCode);
-        alert(`ຄັດລອກລະຫັດຫ້ອງ ${mpRoomCode} ແລ້ວ!`);
+        showToast(`ຄັດລອກລະຫັດຫ້ອງ ${mpRoomCode} ແລ້ວ!`, "success");
       },
 
       async setMpTeamSize(size) {
@@ -3036,8 +3480,7 @@
         if (role === 'red' || role === 'blue') {
           const teamMembers = Object.entries(players).filter(([k, p]) => p.role === role && k !== currentUser.key);
           if (teamMembers.length >= maxPerTeam) {
-            alert(`ທີມນີ້ເຕັມແລ້ວ (ສູງສຸດ ${maxPerTeam} ຄົນ ສຳລັບ ${maxPerTeam}v${maxPerTeam})`);
-            return;
+            return showToast(`ທີມນີ້ເຕັມແລ້ວ (ສູງສຸດ ${maxPerTeam} ຄົນ ສຳລັບ ${maxPerTeam}v${maxPerTeam})`, "warn");
           }
         }
 
@@ -3048,6 +3491,94 @@
         });
       },
 
+      // Trigger Big-Screen VS Score Effects (Gain, Loss, Tie, Lead)
+      applyBigScreenScoreEffects(redScore, blueScore) {
+        const redNumEl = document.getElementById('mp-live-red-score');
+        const blueNumEl = document.getElementById('mp-live-blue-score');
+        const redPanel = document.getElementById('vs-red-panel');
+        const bluePanel = document.getElementById('vs-blue-panel');
+        const redBadge = document.getElementById('vs-red-status-badge');
+        const blueBadge = document.getElementById('vs-blue-status-badge');
+        const redCap = document.getElementById('vs-red-effect-caption');
+        const blueCap = document.getElementById('vs-blue-effect-caption');
+        const compPill = document.getElementById('vs-comparison-pill');
+        const redPopup = document.getElementById('vs-red-delta-popup');
+        const bluePopup = document.getElementById('vs-blue-delta-popup');
+
+        redNumEl.innerText = redScore;
+        blueNumEl.innerText = blueScore;
+
+        const triggerDelta = (numEl, popupEl, delta) => {
+          numEl.classList.remove('anim-score-gain', 'anim-score-loss');
+          void numEl.offsetWidth;
+          if (delta > 0) {
+            numEl.classList.add('anim-score-gain');
+            popupEl.textContent = `+${delta}`;
+            popupEl.className = "delta-float-up absolute -top-2 right-4 sm:right-8 text-2xl sm:text-4xl font-black px-3 py-1 rounded-2xl bg-emerald-500/90 text-slate-950 shadow-xl";
+            if (window.confetti) confetti({ particleCount: 45, spread: 55, origin: { y: 0.45 } });
+          } else if (delta < 0) {
+            numEl.classList.add('anim-score-loss');
+            popupEl.textContent = `${delta}`;
+            popupEl.className = "delta-float-up absolute -top-2 right-4 sm:right-8 text-2xl sm:text-4xl font-black px-3 py-1 rounded-2xl bg-rose-500/90 text-white shadow-xl";
+          }
+        };
+
+        if (prevVsScores !== null) {
+          const redDelta = redScore - prevVsScores.red;
+          const blueDelta = blueScore - prevVsScores.blue;
+
+          if (redDelta !== 0) triggerDelta(redNumEl, redPopup, redDelta);
+          if (blueDelta !== 0) triggerDelta(blueNumEl, bluePopup, blueDelta);
+
+          if (redDelta > 0) redCap.textContent = `🔥 ຄະແນນເພີ່ມ +${redDelta}!`;
+          else if (redDelta < 0) redCap.textContent = `💥 ຄະແນນຫຼຸດ ${redDelta}!`;
+
+          if (blueDelta > 0) blueCap.textContent = `🔥 ຄະແນນເພີ່ມ +${blueDelta}!`;
+          else if (blueDelta < 0) blueCap.textContent = `💥 ຄະແນນຫຼຸດ ${blueDelta}!`;
+        }
+
+        prevVsScores = { red: redScore, blue: blueScore };
+
+        // Lead vs Tied Visual State
+        redPanel.classList.remove('vs-leading-red', 'vs-tied-glow');
+        bluePanel.classList.remove('vs-leading-blue', 'vs-tied-glow');
+
+        if (redScore > blueScore) {
+          redPanel.classList.add('vs-leading-red');
+          redBadge.textContent = "👑 ຄະແນນຫຼາຍກວ່າ";
+          redBadge.className = "px-3 py-1 rounded-full text-xs font-black bg-amber-400 text-slate-950 shadow";
+          blueBadge.textContent = "ຕາມຫຼັງ";
+          blueBadge.className = "px-3 py-1 rounded-full text-xs font-black bg-slate-900/80 text-slate-300 border border-slate-700";
+          compPill.textContent = `ແດງນຳ +${redScore - blueScore}`;
+          compPill.className = "px-3 py-1.5 rounded-full bg-rose-500/25 border border-rose-400 text-rose-200 text-xs font-black text-center whitespace-nowrap";
+          if (prevVsScores.red === redScore && prevVsScores.blue === blueScore) {
+            redCap.textContent = "👑 ທີມສີແດງກຳລັງນຳຄະແນນ";
+            blueCap.textContent = "⚡ ລໍຖ້າຕີຕື້ນ";
+          }
+        } else if (blueScore > redScore) {
+          bluePanel.classList.add('vs-leading-blue');
+          blueBadge.textContent = "👑 ຄະແນນຫຼາຍກວ່າ";
+          blueBadge.className = "px-3 py-1 rounded-full text-xs font-black bg-amber-400 text-slate-950 shadow";
+          redBadge.textContent = "ຕາມຫຼັງ";
+          redBadge.className = "px-3 py-1 rounded-full text-xs font-black bg-slate-900/80 text-slate-300 border border-slate-700";
+          compPill.textContent = `ນ້ຳເງິນນຳ +${blueScore - redScore}`;
+          compPill.className = "px-3 py-1.5 rounded-full bg-blue-500/25 border border-blue-400 text-blue-200 text-xs font-black text-center whitespace-nowrap";
+          redCap.textContent = "⚡ ລໍຖ້າຕີຕື້ນ";
+          blueCap.textContent = "👑 ທີມສີນ້ຳເງິນກຳລັງນຳຄະແນນ";
+        } else {
+          redPanel.classList.add('vs-tied-glow');
+          bluePanel.classList.add('vs-tied-glow');
+          redBadge.textContent = "⚖️ ຄະແນນເທົ່າກັນ";
+          blueBadge.textContent = "⚖️ ຄະແນນເທົ່າກັນ";
+          redBadge.className = "px-3 py-1 rounded-full text-xs font-black bg-amber-500/25 text-amber-300 border border-amber-400/50";
+          blueBadge.className = "px-3 py-1 rounded-full text-xs font-black bg-amber-500/25 text-amber-300 border border-amber-400/50";
+          compPill.textContent = "⚖️ ຄະແນນເທົ່າກັນ";
+          compPill.className = "px-3 py-1.5 rounded-full bg-amber-400 text-slate-950 text-xs font-black text-center whitespace-nowrap shadow";
+          redCap.textContent = "⚖️ ຄະແນນສະເໝີກັນ ດຸເດືອດ!";
+          blueCap.textContent = "⚖️ ຄະແນນສະເໝີກັນ ດຸເດືອດ!";
+        }
+      },
+
       renderMultiplayerState() {
         if (!mpRoomData) return;
         const isHost = mpRoomData.hostKey === currentUser.key;
@@ -3055,7 +3586,6 @@
         const myPlayer = players[currentUser.key] || { role: 'red' };
         const teamSize = Number(mpRoomData.teamSize || 1);
 
-        // 1. LOBBY VIEW
         if (mpRoomData.status === 'lobby') {
           document.getElementById('mp-lobby-view').classList.remove('hidden');
           document.getElementById('mp-game-view').classList.add('hidden');
@@ -3099,20 +3629,23 @@
           return;
         }
 
-        // 2. PLAYING VIEW
         if (mpRoomData.status === 'playing') {
           document.getElementById('mp-lobby-view').classList.add('hidden');
           document.getElementById('mp-game-view').classList.remove('hidden');
 
+          const redNames = Object.values(players).filter(p => p.role === 'red').map(p => p.username).join(', ') || 'ລໍຖ້າຜູ້ຫຼິ້ນ';
+          const blueNames = Object.values(players).filter(p => p.role === 'blue').map(p => p.username).join(', ') || 'ລໍຖ້າຜູ້ຫຼິ້ນ';
+          document.getElementById('vs-red-members-sub').innerText = redNames;
+          document.getElementById('vs-blue-members-sub').innerText = blueNames;
+
           const scores = mpRoomData.scores || { red: 0, blue: 0 };
-          document.getElementById('mp-live-red-score').innerText = scores.red || 0;
-          document.getElementById('mp-live-blue-score').innerText = scores.blue || 0;
+          this.applyBigScreenScoreEffects(Number(scores.red || 0), Number(scores.blue || 0));
+
           document.getElementById('mp-round-indicator').innerText = `ຮອບທີ ${mpRoomData.currentRound} / ${mpRoomData.totalRounds}`;
 
           const isPaused = !!mpRoomData.paused;
           document.getElementById('mp-paused-banner').classList.toggle('hidden', !isPaused);
 
-          // ສະແດງແຜງຄວບຄຸມກຳມະການ
           const isReferee = myPlayer.role === 'referee';
           document.getElementById('mp-referee-controls').classList.toggle('hidden', !isReferee);
           document.getElementById('mp-referee-monitor').classList.toggle('hidden', !isReferee);
@@ -3146,8 +3679,7 @@
             return;
           }
 
-          // Player View (Red or Blue)
-          const myTeam = myPlayer.role; // 'red' or 'blue'
+          const myTeam = myPlayer.role;
           if (phase === 'pick') {
             document.getElementById('mp-phase-label').innerText = 'ເລືອກຄຳຖາມ (10 ວິນາທີ)';
             document.getElementById('mp-pick-phase').classList.remove('hidden');
@@ -3161,7 +3693,6 @@
           }
         }
 
-        // 3. FINISHED VIEW
         if (mpRoomData.status === 'finished') {
           this.showMpFinalResult();
         }
@@ -3180,6 +3711,7 @@
 
       async startMultiplayerGame() {
         if (!mpRoomData || mpRoomData.hostKey !== currentUser.key) return;
+        prevVsScores = { red: 0, blue: 0 };
         const redPair = this.pickTwoRandomQuestions();
         const bluePair = this.pickTwoRandomQuestions();
 
@@ -3188,10 +3720,10 @@
           paused: false,
           currentRound: 1,
           phase: 'pick',
-          phaseEndsAt: Date.now() + 10000, // 10 ວິນາທີສຳລັບເລືອກຄຳຖາມ
+          phaseEndsAt: Date.now() + 10000,
           scores: { red: 0, blue: 0 },
           roundData: {
-            candidates: { red: redPair, blue: bluePair },
+            offer: { red: redPair, blue: bluePair },
             picks: {},
             assigned: {},
             answers: {}
@@ -3200,520 +3732,739 @@
       },
 
       async toggleMpPause() {
-        if (!mpRoomData) return;
-        const willPause = !mpRoomData.paused;
-        if (willPause) {
-          const remaining = Math.max(1000, Number(mpRoomData.phaseEndsAt || Date.now()) - Date.now());
-          await update(ref(db, `mpRooms/${mpRoomCode}`), {
-            paused: true,
-            pausedRemainingMs: remaining
-          });
+        if (!mpRoomData || !mpRoomCode) return;
+        const players = mpRoomData.players || {};
+        if (players[currentUser.key]?.role !== 'referee') return;
+
+        const nowPaused = !mpRoomData.paused;
+        const updates = { paused: nowPaused };
+        if (!nowPaused) {
+          const remMs = Number(mpRoomData.pausedRemainingMs || 5000);
+          updates.phaseEndsAt = Date.now() + remMs;
+          updates.pausedRemainingMs = null;
         } else {
-          const rem = Number(mpRoomData.pausedRemainingMs || 10000);
-          await update(ref(db, `mpRooms/${mpRoomCode}`), {
-            paused: false,
-            phaseEndsAt: Date.now() + rem
-          });
+          updates.pausedRemainingMs = Math.max(1000, Number(mpRoomData.phaseEndsAt || Date.now() + 5000) - Date.now());
         }
+        await update(ref(db, `mpRooms/${mpRoomCode}`), updates);
       },
 
       startMpPhaseCountdown() {
-        clearInterval(mpLocalPhaseTimerInterval);
-        mpLocalPhaseTimerInterval = setInterval(() => {
+        if (mpLocalPhaseTimerInterval) clearInterval(mpLocalPhaseTimerInterval);
+
+        const tick = async () => {
           if (!mpRoomData || mpRoomData.status !== 'playing') return;
           if (mpRoomData.paused) {
-            const remSecs = Math.ceil(Number(mpRoomData.pausedRemainingMs || 0) / 1000);
-            document.getElementById('mp-phase-timer').innerText = `${remSecs}s`;
+            const rem = Math.max(0, Math.ceil(Number(mpRoomData.pausedRemainingMs || 0) / 1000));
+            document.getElementById('mp-phase-timer').innerText = `${rem}s (ຢຸດ)`;
             return;
           }
+          const endsAt = Number(mpRoomData.phaseEndsAt || 0);
+          const remSec = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
+          document.getElementById('mp-phase-timer').innerText = `${remSec}s`;
 
-          const remMs = Number(mpRoomData.phaseEndsAt || 0) - Date.now();
-          const remSecs = Math.max(0, Math.ceil(remMs / 1000));
-          document.getElementById('mp-phase-timer').innerText = `${remSecs}s`;
-
-          // Host ເປັນຕົວຈັດການປ່ຽນ Phase ເມື່ອໝົດເວລາ 10 ວິນາທີ
-          if (remMs <= 0 && mpRoomData.hostKey === currentUser.key) {
-            const stepKey = `${mpRoomData.currentRound}_${mpRoomData.phase}`;
-            if (mpResolvedRoundKey !== stepKey) {
-              mpResolvedRoundKey = stepKey;
-              if (mpRoomData.phase === 'pick') {
-                this.resolveMpPickPhase();
-              } else if (mpRoomData.phase === 'answer') {
-                this.resolveMpAnswerPhase();
-              }
+          if (remSec <= 0 && mpRoomData.hostKey === currentUser.key) {
+            clearInterval(mpLocalPhaseTimerInterval);
+            if (mpRoomData.phase === 'pick') {
+              await this.hostTransitionPickToAnswer();
+            } else if (mpRoomData.phase === 'answer') {
+              await this.hostResolveRoundOrFinish();
             }
           }
-        }, 300);
+        };
+
+        tick();
+        mpLocalPhaseTimerInterval = setInterval(tick, 250);
       },
 
       renderMpPickPhase(roundData, myTeam, isPaused) {
-        const myCandidates = roundData.candidates?.[myTeam] || [];
+        const offerList = roundData.offer?.[myTeam] || [];
         const myPick = roundData.picks?.[myTeam];
-        const container = document.getElementById('mp-pick-cards');
-        container.innerHTML = '';
+        const statusEl = document.getElementById('mp-pick-status');
+        const cardsContainer = document.getElementById('mp-pick-cards');
+        cardsContainer.innerHTML = '';
 
-        myCandidates.forEach((q, idx) => {
-          const isChosen = myPick === idx;
+        statusEl.classList.toggle('hidden', myPick === undefined);
+
+        offerList.forEach((qObj, idx) => {
+          const isPicked = myPick === idx;
           const card = document.createElement('div');
-          card.className = `p-5 rounded-2xl border-2 transition cursor-pointer flex flex-col justify-between ${
-            isChosen
-              ? 'bg-emerald-950/80 border-emerald-400 shadow-lg'
+          card.className = `p-5 rounded-2xl border-2 transition flex flex-col justify-between gap-4 ${
+            isPicked
+              ? 'bg-emerald-950/60 border-emerald-400 shadow-lg'
               : 'bg-slate-900/90 border-slate-700 hover:border-amber-400'
           }`;
           card.innerHTML = `
             <div>
-              <span class="text-xs font-black text-amber-300">ຄຳຖາມທາງເລືອກທີ ${idx + 1}</span>
-              <div class="text-lg font-bold text-white mt-2">${renderRichContent(q.question)}</div>
+              <span class="text-xs font-black px-2.5 py-1 rounded-full ${idx === 0 ? 'bg-amber-500/20 text-amber-300' : 'bg-cyan-500/20 text-cyan-300'}">
+                ຕົວເລືອກທີ ${idx + 1}
+              </span>
+              <p class="text-lg font-bold text-white mt-3 leading-relaxed">${renderRichContent(qObj.question)}</p>
             </div>
-            <button ${isPaused || myPick !== undefined ? 'disabled' : ''} class="mt-4 w-full btn-3d ${isChosen ? 'btn-3d-green' : 'btn-3d-amber'} text-white font-bold py-2.5 rounded-xl text-sm">
-              ${isChosen ? '✓ ເລືອກຂໍ້ນີ້ແລ້ວ (ອີກຂໍ້ສົ່ງໃຫ້ຄູ່ແຂ່ງ)' : 'ເລືອກຂໍ້ນີ້ໃຫ້ທີມເຮົາ'}
+            <button ${isPaused || myPick !== undefined ? 'disabled' : ''} class="w-full btn-3d ${isPicked ? 'btn-3d-green' : 'btn-3d-amber'} text-white font-black py-3 rounded-xl text-sm">
+              ${isPicked ? '✓ ເລືອກຂໍ້ນີ້ແລ້ວ' : 'ເລືອກຂໍ້ນີ້ (ອີກຂໍ້ສົ່ງໃຫ້ຄູ່ແຂ່ງ)'}
             </button>
           `;
-          card.querySelector('button').onclick = async () => {
-            if (isPaused || myPick !== undefined) return;
-            await update(ref(db, `mpRooms/${mpRoomCode}/roundData/picks`), { [myTeam]: idx });
-          };
-          container.appendChild(card);
+          card.querySelector('button').onclick = () => this.submitMpPick(myTeam, idx);
+          cardsContainer.appendChild(card);
         });
-
-        document.getElementById('mp-pick-status').classList.toggle('hidden', myPick === undefined);
-        typesetMathIn(container);
+        typesetMathIn(cardsContainer);
       },
 
-      async resolveMpPickPhase() {
-        const roundData = mpRoomData.roundData || {};
-        const candidates = roundData.candidates || {};
-        const picks = roundData.picks || {};
+      async submitMpPick(team, choiceIndex) {
+        if (!mpRoomCode || (team !== 'red' && team !== 'blue')) return;
+        await update(ref(db, `mpRooms/${mpRoomCode}/roundData/picks`), {
+          [team]: choiceIndex
+        });
+      },
 
-        // ຖ້າບໍ່ເລືອກແລ້ວເວລາໝົດ ລະບົບຈະສຸ່ມເລືອກໃຫ້ເອງ 1 ໃນ 2 ຂໍ້
-        const redChoice = picks.red !== undefined ? Number(picks.red) : Math.floor(Math.random() * 2);
-        const blueChoice = picks.blue !== undefined ? Number(picks.blue) : Math.floor(Math.random() * 2);
+      async hostTransitionPickToAnswer() {
+        if (!mpRoomData || mpRoomData.hostKey !== currentUser.key) return;
+        const roundKey = `r${mpRoomData.currentRound}_pick_done`;
+        if (mpResolvedRoundKey === roundKey) return;
+        mpResolvedRoundKey = roundKey;
 
-        // ຂໍ້ທີ່ບໍ່ໄດ້ເລືອກ ຈະສົ່ງໃຫ້ທີມກົງກັນຂ້າມຕອບ!
-        const redUnpickedIdx = redChoice === 0 ? 1 : 0;
-        const blueUnpickedIdx = blueChoice === 0 ? 1 : 0;
+        const rd = mpRoomData.roundData || {};
+        const redOffer = rd.offer?.red || [];
+        const blueOffer = rd.offer?.blue || [];
 
-        // ທີມແດງໄດ້ຕອບຂໍ້ທີ່ທີມນ້ຳເງິນບໍ່ເລືອກ, ທີມນ້ຳເງິນໄດ້ຕອບຂໍ້ທີ່ທີມແດງບໍ່ເລືອກ
-        const assignedForRed = candidates.blue?.[blueUnpickedIdx] || candidates.red?.[redChoice];
-        const assignedForBlue = candidates.red?.[redUnpickedIdx] || candidates.blue?.[blueChoice];
+        const redPickIdx = rd.picks?.red !== undefined ? Number(rd.picks.red) : 0;
+        const bluePickIdx = rd.picks?.blue !== undefined ? Number(rd.picks.blue) : 0;
 
-        mpSelectedMultiplier = 1;
+        const redOtherIdx = redPickIdx === 0 ? 1 : 0;
+        const blueOtherIdx = bluePickIdx === 0 ? 1 : 0;
+
+        const assignedForRed = blueOffer[blueOtherIdx] || blueOffer[0];
+        const assignedForBlue = redOffer[redOtherIdx] || redOffer[0];
+
         await update(ref(db, `mpRooms/${mpRoomCode}`), {
           phase: 'answer',
-          phaseEndsAt: Date.now() + 10000, // 10 ວິນາທີສຳລັບຕອບຄຳຖາມ
-          'roundData/picks': { red: redChoice, blue: blueChoice },
-          'roundData/assigned': { red: assignedForRed, blue: assignedForBlue }
+          phaseEndsAt: Date.now() + 10000,
+          'roundData/assigned': {
+            red: assignedForRed,
+            blue: assignedForBlue
+          }
         });
       },
 
       selectMpMultiplier(mult) {
-        if (mpRoomData?.roundData?.answers?.[mpRoomData.players?.[currentUser.key]?.role]) return;
         mpSelectedMultiplier = mult;
         document.querySelectorAll('.mp-mult-btn').forEach(btn => {
           const m = Number(btn.dataset.mult);
-          btn.className = m === mult
-            ? "mp-mult-btn px-4 py-2 rounded-xl font-black text-sm bg-emerald-600 text-white border-2 border-emerald-300"
-            : "mp-mult-btn px-4 py-2 rounded-xl font-black text-sm bg-slate-800 text-slate-300 border-2 border-transparent";
+          if (m === mult) {
+            btn.className = "mp-mult-btn px-4 py-2 rounded-xl font-black text-sm bg-emerald-600 text-white border-2 border-emerald-300 scale-105";
+          } else {
+            btn.className = "mp-mult-btn px-4 py-2 rounded-xl font-black text-sm bg-slate-800 text-slate-300 border-2 border-transparent";
+          }
         });
       },
 
       renderMpAnswerPhase(roundData, myTeam, isPaused) {
         const assignedQ = roundData.assigned?.[myTeam];
-        if (!assignedQ) return;
-
-        document.getElementById('mp-assigned-question-text').innerHTML = renderRichContent(assignedQ.question);
         const myAnsObj = roundData.answers?.[myTeam];
+        const feedbackEl = document.getElementById('mp-answer-feedback');
+        const choicesContainer = document.getElementById('mp-assigned-choices');
 
-        const container = document.getElementById('mp-assigned-choices');
-        container.innerHTML = '';
-
-        (assignedQ.choices || []).forEach(choiceText => {
-          const isSelected = myAnsObj && valuesMatch(myAnsObj.choice, choiceText);
-          const btn = document.createElement('button');
-          btn.disabled = isPaused || !!myAnsObj;
-          btn.className = `btn-3d choice-btn-fixed text-left font-bold ${
-            isSelected ? 'choice-selected' : 'bg-slate-900 border-slate-800'
-          }`;
-          btn.innerHTML = `<div class="flex-grow min-w-0">${renderRichContent(choiceText)}</div>`;
-          btn.onclick = async () => {
-            if (isPaused || myAnsObj) return;
-            const isCorrect = valuesMatch(choiceText, assignedQ.answer);
-            await update(ref(db, `mpRooms/${mpRoomCode}/roundData/answers`), {
-              [myTeam]: {
-                choice: choiceText,
-                mult: mpSelectedMultiplier,
-                isCorrect
-              }
-            });
-          };
-          container.appendChild(btn);
-        });
-
-        const fb = document.getElementById('mp-answer-feedback');
-        if (myAnsObj) {
-          fb.classList.remove('hidden');
-          if (myAnsObj.isCorrect) {
-            fb.className = "text-center p-3 rounded-2xl font-black text-base bg-emerald-950 border border-emerald-400 text-emerald-300";
-            fb.innerText = `✓ ຕອບຖືກ! (x${myAnsObj.mult} = +${myAnsObj.mult} ຄະແນນ)`;
-          } else {
-            const penalty = myAnsObj.mult === 1 ? 0 : (myAnsObj.mult === 2 ? -1 : -2);
-            fb.className = "text-center p-3 rounded-2xl font-black text-base bg-rose-950 border border-rose-400 text-rose-300";
-            fb.innerText = `✗ ຕອບຜິດ! (x${myAnsObj.mult} = ${penalty} ຄະແນນ)`;
-          }
-        } else {
-          fb.classList.add('hidden');
+        if (!assignedQ) {
+          document.getElementById('mp-assigned-question-text').innerText = "ກຳລັງໂຫຼດຄຳຖາມ...";
+          choicesContainer.innerHTML = '';
+          return;
         }
 
+        document.getElementById('mp-assigned-question-text').innerHTML = renderRichContent(assignedQ.question);
+        choicesContainer.innerHTML = '';
+
+        if (myAnsObj) {
+          feedbackEl.classList.remove('hidden');
+          feedbackEl.className = `text-center p-3 rounded-2xl font-black text-base ${
+            myAnsObj.isCorrect ? 'bg-emerald-950 text-emerald-300 border border-emerald-400' : 'bg-rose-950 text-rose-300 border border-rose-400'
+          }`;
+          feedbackEl.innerText = myAnsObj.isCorrect
+            ? `✓ ຕອບຖືກ! (ຕົວຄູນ x${myAnsObj.mult}, ໄດ້ +${myAnsObj.mult} ຄະແນນ)`
+            : `✗ ຕອບຜິດ! (ຕົວຄູນ x${myAnsObj.mult})`;
+        } else {
+          feedbackEl.classList.add('hidden');
+        }
+
+        (assignedQ.choices || []).forEach(choiceText => {
+          const btn = document.createElement('button');
+          const isChosen = myAnsObj && valuesMatch(myAnsObj.choice, choiceText);
+          btn.disabled = isPaused || !!myAnsObj;
+          btn.className = `btn-3d choice-btn-fixed ${isChosen ? 'choice-selected' : 'bg-slate-900 border-slate-800'}`;
+          btn.innerHTML = `<div class="flex-grow">${renderRichContent(choiceText)}</div>`;
+          btn.onclick = () => this.submitMpAnswer(myTeam, assignedQ, choiceText);
+          choicesContainer.appendChild(btn);
+        });
         typesetMathIn(document.getElementById('mp-answer-phase'));
       },
 
-      calcMpDelta(ansObj) {
-        if (!ansObj) return 0; // ບໍ່ຕອບບໍ່ບວກບໍ່ລົບ
-        const m = Number(ansObj.mult || 1);
-        if (ansObj.isCorrect) return m; // x1=+1, x2=+2, x3=+3
-        // ຕອບຜິດ: x1 ບໍ່ລົບ, x2 ລົບ 1, x3 ລົບ 2
-        if (m === 1) return 0;
-        if (m === 2) return -1;
-        if (m === 3) return -2;
-        return 0;
+      async submitMpAnswer(team, assignedQ, choiceText) {
+        if (!mpRoomCode || (team !== 'red' && team !== 'blue')) return;
+        const isCorrect = valuesMatch(choiceText, assignedQ.answer);
+        const mult = mpSelectedMultiplier;
+
+        let delta = 0;
+        if (isCorrect) {
+          delta = mult;
+        } else {
+          if (mult === 2) delta = -1;
+          else if (mult === 3) delta = -2;
+          else delta = 0;
+        }
+
+        await update(ref(db, `mpRooms/${mpRoomCode}/roundData/answers/${team}`), {
+          choice: choiceText,
+          isCorrect,
+          mult,
+          delta
+        });
+
+        await runTransaction(ref(db, `mpRooms/${mpRoomCode}/scores/${team}`), cur => Number(cur || 0) + delta);
       },
 
-      async resolveMpAnswerPhase() {
-        const roundData = mpRoomData.roundData || {};
-        const answers = roundData.answers || {};
-        const curScores = mpRoomData.scores || { red: 0, blue: 0 };
+      async hostResolveRoundOrFinish() {
+        if (!mpRoomData || mpRoomData.hostKey !== currentUser.key) return;
+        const roundKey = `r${mpRoomData.currentRound}_ans_done`;
+        if (mpResolvedRoundKey === roundKey) return;
+        mpResolvedRoundKey = roundKey;
 
-        const newRedScore = Number(curScores.red || 0) + this.calcMpDelta(answers.red);
-        const newBlueScore = Number(curScores.blue || 0) + this.calcMpDelta(answers.blue);
-
-        const nextRound = Number(mpRoomData.currentRound || 1) + 1;
+        const curRound = Number(mpRoomData.currentRound || 1);
         const totalRounds = Number(mpRoomData.totalRounds || 5);
 
-        if (nextRound > totalRounds) {
-          // ຈົບການແຂ່ງຂັນ!
-          await update(ref(db, `mpRooms/${mpRoomCode}`), {
-            status: 'finished',
-            scores: { red: newRedScore, blue: newBlueScore }
-          });
-          await this.recordClanMatchOutcome(newRedScore, newBlueScore);
-        } else {
+        if (curRound < totalRounds) {
           const redPair = this.pickTwoRandomQuestions();
           const bluePair = this.pickTwoRandomQuestions();
           await update(ref(db, `mpRooms/${mpRoomCode}`), {
-            currentRound: nextRound,
+            currentRound: curRound + 1,
             phase: 'pick',
             phaseEndsAt: Date.now() + 10000,
-            scores: { red: newRedScore, blue: newBlueScore },
             roundData: {
-              candidates: { red: redPair, blue: bluePair },
+              offer: { red: redPair, blue: bluePair },
               picks: {},
               assigned: {},
               answers: {}
             }
           });
+        } else {
+          await update(ref(db, `mpRooms/${mpRoomCode}`), {
+            status: 'finished'
+          });
+          await this.recordClanMatchIfApplicable();
         }
       },
 
-      // ບັນທຶກຜົນການແຂ່ງຂັນລົງຕາຕະລາງແຄນ (ຖ້າຜູ້ຫຼິ້ນມີແຄນ)
-      async recordClanMatchOutcome(redScore, blueScore) {
-        if (!mpRoomData || mpRoomData.clanRecorded) return;
-        await update(ref(db, `mpRooms/${mpRoomCode}`), { clanRecorded: true });
+      async recordClanMatchIfApplicable() {
+        if (!mpRoomData || mpRoomData._clanRecorded) return;
+        const scores = mpRoomData.scores || { red: 0, blue: 0 };
+        const redScore = Number(scores.red || 0);
+        const blueScore = Number(scores.blue || 0);
+        if (redScore === blueScore) return;
 
         const players = Object.values(mpRoomData.players || {});
         const redClans = [...new Set(players.filter(p => p.role === 'red' && p.clanId).map(p => p.clanId))];
         const blueClans = [...new Set(players.filter(p => p.role === 'blue' && p.clanId).map(p => p.clanId))];
 
-        const applyResultToClan = async (clanId, resultChar, teamPoints) => {
-          const clanRef = ref(db, `clans/${clanId}`);
-          await runTransaction(clanRef, clan => {
-            if (!clan) return clan;
-            const played = Number(clan.played || 0) + 1;
-            const wins = Number(clan.wins || 0) + (resultChar === 'W' ? 1 : 0);
-            const draws = Number(clan.draws || 0) + (resultChar === 'D' ? 1 : 0);
-            const losses = Number(clan.losses || 0) + (resultChar === 'L' ? 1 : 0);
-            const tablePoints = Number(clan.tablePoints || 0) + (resultChar === 'W' ? 3 : (resultChar === 'D' ? 1 : 0));
-            const totalGameScore = Number(clan.totalGameScore || 0) + teamPoints;
-            const recent10 = [...(Array.isArray(clan.recent10) ? clan.recent10 : []), resultChar].slice(-10);
-            return { ...clan, played, wins, draws, losses, tablePoints, totalGameScore, recent10 };
+        if (redClans.length === 1 && blueClans.length === 1 && redClans[0] !== blueClans[0]) {
+          const winnerClanId = redScore > blueScore ? redClans[0] : blueClans[0];
+          const loserClanId = redScore > blueScore ? blueClans[0] : redClans[0];
+          const winPts = redScore > blueScore ? redScore : blueScore;
+          const losePts = redScore > blueScore ? blueScore : redScore;
+
+          await update(ref(db, `mpRooms/${mpRoomCode}`), { _clanRecorded: true });
+
+          await runTransaction(ref(db, `clans/${winnerClanId}`), c => {
+            if (!c) return c;
+            const form = Array.isArray(c.recentForm) ? [...c.recentForm, 'W'].slice(-10) : ['W'];
+            return {
+              ...c,
+              played: Number(c.played || 0) + 1,
+              wins: Number(c.wins || 0) + 1,
+              points: Number(c.points || 0) + 3,
+              totalScoreDiff: Number(c.totalScoreDiff || 0) + (winPts - losePts),
+              recentForm: form
+            };
           });
-        };
 
-        const redRes = redScore > blueScore ? 'W' : (redScore < blueScore ? 'L' : 'D');
-        const blueRes = blueScore > redScore ? 'W' : (blueScore < redScore ? 'L' : 'D');
-
-        for (const cId of redClans) await applyResultToClan(cId, redRes, redScore);
-        for (const cId of blueClans) await applyResultToClan(cId, blueRes, blueScore);
+          await runTransaction(ref(db, `clans/${loserClanId}`), c => {
+            if (!c) return c;
+            const form = Array.isArray(c.recentForm) ? [...c.recentForm, 'L'].slice(-10) : ['L'];
+            return {
+              ...c,
+              played: Number(c.played || 0) + 1,
+              losses: Number(c.losses || 0) + 1,
+              totalScoreDiff: Number(c.totalScoreDiff || 0) + (losePts - winPts),
+              recentForm: form
+            };
+          });
+        }
       },
 
       showMpFinalResult() {
         if (!mpRoomData) return;
-        const r = Number(mpRoomData.scores?.red || 0);
-        const b = Number(mpRoomData.scores?.blue || 0);
+        const scores = mpRoomData.scores || { red: 0, blue: 0 };
+        const r = Number(scores.red || 0);
+        const b = Number(scores.blue || 0);
         document.getElementById('mp-final-red-score').innerText = r;
         document.getElementById('mp-final-blue-score').innerText = b;
 
-        let title = "ສະເໝີກັນ! (Draw)";
-        if (r > b) title = "🏆 ທີມສີແດງ ຊະນະ!";
-        else if (b > r) title = "🏆 ທີມສີນ້ຳເງິນ ຊະນະ!";
+        let title = "ສະເໝີກັນສຸດມັນ!";
+        if (r > b) title = "🏆 ທີມສີແດງເປັນຝ່າຍຊະນະ!";
+        else if (b > r) title = "🏆 ທີມສີນ້ຳເງິນເປັນຝ່າຍຊະນະ!";
 
         document.getElementById('mp-result-winner-title').innerText = title;
-        if (window.confetti) confetti({ particleCount: 120, spread: 80, origin: { y: 0.6 } });
+        const noteEl = document.getElementById('mp-clan-match-note');
+        if (mpRoomData._clanRecorded) {
+          noteEl.classList.remove('hidden');
+          noteEl.innerText = "ບັນທຶກຜົນການແຂ່ງຂັນລົງໃນຕາຕະລາງຄະແນນແຄນຮຽບຮ້ອຍແລ້ວ! (ຊະນະ +3 ຄະແນນ)";
+        } else {
+          noteEl.classList.add('hidden');
+        }
+        if (window.confetti) confetti({ particleCount: 140, spread: 85, origin: { y: 0.6 } });
         document.getElementById('modal-mp-result').classList.remove('hidden');
       },
 
-      closeMpResultModal() {
+      async closeMpResultModal() {
         document.getElementById('modal-mp-result').classList.add('hidden');
-        this.leaveMultiplayerRoom();
+        prevVsScores = { red: 0, blue: 0 };
+        if (mpRoomCode && mpRoomData?.hostKey === currentUser.key) {
+          await update(ref(db, `mpRooms/${mpRoomCode}`), {
+            status: 'lobby',
+            paused: false,
+            currentRound: 1,
+            phase: 'pick',
+            scores: { red: 0, blue: 0 },
+            _clanRecorded: null
+          });
+        } else {
+          document.getElementById('mp-game-view').classList.add('hidden');
+          document.getElementById('mp-lobby-view').classList.remove('hidden');
+        }
       },
 
       // =========================================================================
-      // CLAN SYSTEM (ສ້າງແຄນ, ເຂົ້າດ້ວຍ ID, ຕາຕະລາງບານເຕະ & 10 ນັດຫຼ້າສຸດ)
+      // CLAN SYSTEM (LEADER, JOIN APPROVAL, SINGLE CLAN AUTO-LEAVE, LEAVE BUTTON)
       // =========================================================================
       async showClanScreen() {
-        if (!currentUser || currentUser.isGuest) return;
+        if (!currentUser || currentUser.isGuest || isAdminLoggedIn) return;
         this.clearQuizTimer();
         this.hideAllScreens();
+        await this.loadUserData();
+        this.updateHeaderBadge();
         document.getElementById('screen-clan').classList.remove('hidden');
-        await this.refreshMyClanUI();
+        await this.renderClanMembershipView();
         await this.loadClanStandings();
-      },
-
-      async refreshMyClanUI() {
-        const noClanEl = document.getElementById('clan-no-membership');
-        const hasClanEl = document.getElementById('clan-has-membership');
-
-        if (!userProfileData.clanId) {
-          noClanEl.classList.remove('hidden');
-          hasClanEl.classList.add('hidden');
-          return;
-        }
-
-        const snap = await get(ref(db, `clans/${userProfileData.clanId}`));
-        if (!snap.exists()) {
-          userProfileData.clanId = null;
-          await update(ref(db, `users/${currentUser.key}`), { clanId: null });
-          noClanEl.classList.remove('hidden');
-          hasClanEl.classList.add('hidden');
-          this.updateHeaderBadge();
-          return;
-        }
-
-        const clan = snap.val();
-        noClanEl.classList.add('hidden');
-        hasClanEl.classList.remove('hidden');
-
-        document.getElementById('my-clan-name').innerText = clan.name;
-        document.getElementById('my-clan-id').innerText = clan.id;
-
-        const members = Object.values(clan.members || {});
-        document.getElementById('my-clan-member-count').innerText = `ສະມາຊິກ ${members.length} ຄົນ`;
-        document.getElementById('my-clan-members-list').innerHTML = members.map(m =>
-          `<span class="px-3 py-1 rounded-full bg-slate-900 border border-slate-700 text-xs font-bold text-slate-200">
-            <i class="fa-solid fa-user text-cyan-400 mr-1"></i>${m.username}
-          </span>`
-        ).join('');
       },
 
       async createClan() {
         if (!currentUser || currentUser.isGuest) return;
-        const name = document.getElementById('create-clan-name').value.trim();
-        if (name.length < 2) return alert("ກະລຸນາຕັ້ງຊື່ແຄນຢ່າງໜ້ອຍ 2 ຕົວອັກສອນ!");
+        const nameInput = document.getElementById('create-clan-name');
+        const clanName = nameInput.value.trim();
+        if (clanName.length < 2) {
+          return showToast("ກະລຸນາປ້ອນຊື່ແຄນຢ່າງໜ້ອຍ 2 ຕົວອັກສອນ!", "warn");
+        }
+
+        // Single Clan Rule: auto-leave current clan if already in one
+        if (userProfileData.clanId) {
+          await this.removeUserFromClan(currentUser.key, userProfileData.clanId, true);
+        }
 
         const clanId = String(Math.floor(100000 + Math.random() * 900000));
-        try {
-          await set(ref(db, `clans/${clanId}`), {
-            id: clanId,
-            name,
-            leaderKey: currentUser.key,
-            played: 0,
-            wins: 0,
-            draws: 0,
-            losses: 0,
-            tablePoints: 0,
-            totalGameScore: 0,
-            recent10: [],
-            members: {
-              [currentUser.key]: { username: currentUser.username, joinedAt: Date.now() }
-            },
-            createdAt: Date.now()
-          });
+        const clanData = {
+          id: clanId,
+          name: clanName,
+          leaderKey: currentUser.key,
+          leaderName: currentUser.username,
+          played: 0,
+          wins: 0,
+          draws: 0,
+          losses: 0,
+          points: 0,
+          totalScoreDiff: 0,
+          recentForm: [],
+          members: {
+            [currentUser.key]: {
+              username: currentUser.username,
+              role: 'leader',
+              joinedAt: Date.now()
+            }
+          },
+          requests: {},
+          createdAt: Date.now()
+        };
 
-          userProfileData.clanId = clanId;
-          await update(ref(db, `users/${currentUser.key}`), { clanId });
-          this.updateHeaderBadge();
-          await this.refreshMyClanUI();
-          await this.loadClanStandings();
-          alert(`ສ້າງແຄນ "${name}" ສຳເລັດ! ເລກ ID ແຄນຂອງທ່ານແມ່ນ: ${clanId}`);
-        } catch (e) {
-          console.error(e);
-          alert("ສ້າງແຄນບໍ່ສຳເລັດ!");
-        }
+        await set(ref(db, `clans/${clanId}`), clanData);
+        await update(ref(db, `users/${currentUser.key}`), {
+          clanId,
+          pendingClanRequest: null
+        });
+
+        userProfileData.clanId = clanId;
+        userProfileData.pendingClanRequest = null;
+        nameInput.value = '';
+        this.updateHeaderBadge();
+        await this.renderClanMembershipView();
+        await this.loadClanStandings();
+        showToast(`ສ້າງແຄນ "${clanName}" (ID: ${clanId}) ສຳເລັດ! ທ່ານເປັນຫົວໜ້າແຄນ`, "success");
       },
 
-      async joinClanById() {
-        if (!currentUser || currentUser.isGuest) return;
+      async requestJoinClanById() {
         const clanId = document.getElementById('join-clan-id').value.trim();
-        if (!/^\d{6}$/.test(clanId)) return alert("ກະລຸນາປ້ອນເລກ ID ແຄນ 6 ຕົວເລກ!");
+        if (!/^\d{6}$/.test(clanId)) {
+          return showToast("ກະລຸນາປ້ອນເລກ ID ແຄນ 6 ຕົວເລກ!", "warn");
+        }
+        await this.requestJoinClan(clanId);
+        document.getElementById('join-clan-id').value = '';
+      },
+
+      async requestJoinClan(clanId) {
+        if (!currentUser || currentUser.isGuest) return;
+        if (userProfileData.clanId === clanId) {
+          return showToast("ທ່ານເປັນສະມາຊິກແຄນນີ້ຢູ່ແລ້ວ!", "info");
+        }
+
+        const snap = await get(ref(db, `clans/${clanId}`));
+        if (!snap.exists()) {
+          return showToast("ບໍ່ພົບແຄນໝາຍເລກນີ້!", "error");
+        }
+        const clan = snap.val();
+
+        // Cancel any previous pending request to another clan first
+        if (userProfileData.pendingClanRequest && userProfileData.pendingClanRequest.clanId !== clanId) {
+          await set(ref(db, `clans/${userProfileData.pendingClanRequest.clanId}/requests/${currentUser.key}`), null);
+        }
+
+        const reqObj = {
+          userKey: currentUser.key,
+          username: currentUser.username,
+          requestedAt: Date.now()
+        };
+
+        await set(ref(db, `clans/${clanId}/requests/${currentUser.key}`), reqObj);
+        await update(ref(db, `users/${currentUser.key}`), {
+          pendingClanRequest: { clanId, clanName: clan.name, requestedAt: Date.now() }
+        });
+
+        userProfileData.pendingClanRequest = { clanId, clanName: clan.name, requestedAt: Date.now() };
+        await this.renderClanMembershipView();
+        await this.loadClanStandings();
+        showToast(`ສົ່ງຄຳຂໍເຂົ້າແຄນ "${clan.name}" ແລ້ວ! ລໍຖ້າຫົວໜ້າແຄນກົດຮັບ`, "success");
+      },
+
+      async cancelMyJoinRequest() {
+        if (!currentUser || !userProfileData.pendingClanRequest) return;
+        const targetClanId = userProfileData.pendingClanRequest.clanId;
+        await set(ref(db, `clans/${targetClanId}/requests/${currentUser.key}`), null);
+        await update(ref(db, `users/${currentUser.key}`), { pendingClanRequest: null });
+        userProfileData.pendingClanRequest = null;
+        await this.renderClanMembershipView();
+        await this.loadClanStandings();
+        showToast("ຍົກເລີກຄຳຂໍເຂົ້າແຄນແລ້ວ", "info");
+      },
+
+      async approveJoinRequest(reqUserKey, reqUsername) {
+        if (!currentUser || !userProfileData.clanId) return;
+        const clanId = userProfileData.clanId;
+        const clanSnap = await get(ref(db, `clans/${clanId}`));
+        if (!clanSnap.exists()) return;
+        const clan = clanSnap.val();
+
+        if (clan.leaderKey !== currentUser.key) {
+          return showToast("ສະເພາະຫົວໜ້າແຄນເທົ່ານັ້ນທີ່ສາມາດກົດຮັບໄດ້!", "error");
+        }
+
+        // Check if target user is already in another clan -> single clan rule auto-leave old clan
+        const targetUserSnap = await get(ref(db, `users/${reqUserKey}`));
+        const targetUserData = targetUserSnap.exists() ? targetUserSnap.val() : {};
+        if (targetUserData.clanId && targetUserData.clanId !== clanId) {
+          await this.removeUserFromClan(reqUserKey, targetUserData.clanId, true);
+        }
+
+        await update(ref(db, `clans/${clanId}/members/${reqUserKey}`), {
+          username: reqUsername || targetUserData.username || reqUserKey,
+          role: 'member',
+          joinedAt: Date.now()
+        });
+        await set(ref(db, `clans/${clanId}/requests/${reqUserKey}`), null);
+        await update(ref(db, `users/${reqUserKey}`), {
+          clanId,
+          pendingClanRequest: null
+        });
+
+        await this.renderClanMembershipView();
+        await this.loadClanStandings();
+        showToast(`ກົດຮັບ "${reqUsername || reqUserKey}" ເຂົ້າແຄນສຳເລັດ!`, "success");
+      },
+
+      async rejectJoinRequest(reqUserKey, reqUsername) {
+        if (!currentUser || !userProfileData.clanId) return;
+        const clanId = userProfileData.clanId;
+        const clanSnap = await get(ref(db, `clans/${clanId}`));
+        if (!clanSnap.exists() || clanSnap.val().leaderKey !== currentUser.key) return;
+
+        await set(ref(db, `clans/${clanId}/requests/${reqUserKey}`), null);
+        await update(ref(db, `users/${reqUserKey}`), { pendingClanRequest: null });
+        await this.renderClanMembershipView();
+        showToast(`ປະຕິເສດຄຳຂໍຂອງ "${reqUsername || reqUserKey}" ແລ້ວ`, "info");
+      },
+
+      async kickClanMember(memberKey, memberName) {
+        if (!currentUser || !userProfileData.clanId || memberKey === currentUser.key) return;
+        const clanId = userProfileData.clanId;
+        const clanSnap = await get(ref(db, `clans/${clanId}`));
+        if (!clanSnap.exists() || clanSnap.val().leaderKey !== currentUser.key) return;
+
+        showCustomConfirm(
+          `ຕ້ອງການເອົາ "${memberName}" ອອກຈາກແຄນບໍ?`,
+          async () => {
+            await this.removeUserFromClan(memberKey, clanId, false);
+            await this.renderClanMembershipView();
+            await this.loadClanStandings();
+            showToast(`ເອົາ "${memberName}" ອອກຈາກແຄນແລ້ວ`, "info");
+          },
+          "ເອົາສະມາຊິກອອກ",
+          "🛡️"
+        );
+      },
+
+      async removeUserFromClan(userKey, clanId, silent = false) {
+        const clanRef = ref(db, `clans/${clanId}`);
+        const snap = await get(clanRef);
+        if (snap.exists()) {
+          const clan = snap.val();
+          const members = { ...(clan.members || {}) };
+          delete members[userKey];
+
+          const remainingKeys = Object.keys(members);
+          if (remainingKeys.length === 0) {
+            await set(clanRef, null);
+          } else if (clan.leaderKey === userKey) {
+            const nextLeaderKey = remainingKeys[0];
+            members[nextLeaderKey] = { ...members[nextLeaderKey], role: 'leader' };
+            await update(clanRef, {
+              members,
+              leaderKey: nextLeaderKey,
+              leaderName: members[nextLeaderKey].username || nextLeaderKey
+            });
+          } else {
+            await update(clanRef, { members });
+          }
+        }
 
         try {
-          const clanRef = ref(db, `clans/${clanId}`);
-          const snap = await get(clanRef);
-          if (!snap.exists()) return alert("ບໍ່ພົບແຄນ ID ນີ້!");
+          await update(ref(db, `users/${userKey}`), { clanId: null });
+        } catch (e) {}
 
-          await update(ref(db, `clans/${clanId}/members/${currentUser.key}`), {
-            username: currentUser.username,
-            joinedAt: Date.now()
-          });
-
-          userProfileData.clanId = clanId;
-          await update(ref(db, `users/${currentUser.key}`), { clanId });
+        if (userKey === currentUser?.key) {
+          userProfileData.clanId = null;
           this.updateHeaderBadge();
-          await this.refreshMyClanUI();
-          await this.loadClanStandings();
-          alert(`ເຂົ້າຮ່ວມແຄນ "${snap.val().name}" ສຳເລັດ!`);
-        } catch (e) {
-          console.error(e);
-          alert("ເຂົ້າແຄນບໍ່ສຳເລັດ!");
+        }
+        if (!silent) {
+          showToast("ອອກຈາກແຄນສຳເລັດແລ້ວ", "info");
         }
       },
 
       async leaveClan() {
-        if (!userProfileData.clanId || !currentUser) return;
-        const oldId = userProfileData.clanId;
-        try {
-          await set(ref(db, `clans/${oldId}/members/${currentUser.key}`), null);
+        if (!currentUser || !userProfileData.clanId) return;
+        const currentClanId = userProfileData.clanId;
+        showCustomConfirm(
+          "ທ່ານແນ່ໃຈບໍວ່າຕ້ອງການອອກຈາກແຄນນີ້? (ຫາກເປັນຫົວໜ້າແຄນ ຕຳແໜ່ງຈະຖືກສົ່ງຕໍ່ໃຫ້ສະມາຊິກຄົນຕໍ່ໄປ)",
+          async () => {
+            await this.removeUserFromClan(currentUser.key, currentClanId, false);
+            await this.renderClanMembershipView();
+            await this.loadClanStandings();
+          },
+          "ອອກຈາກແຄນ",
+          "🚪"
+        );
+      },
+
+      async renderClanMembershipView() {
+        const noMemBox = document.getElementById('clan-no-membership');
+        const hasMemBox = document.getElementById('clan-has-membership');
+        const pendingBox = document.getElementById('clan-pending-request-box');
+        const leaderReqPanel = document.getElementById('clan-leader-requests-panel');
+
+        const clanId = userProfileData.clanId;
+        const pendingReq = userProfileData.pendingClanRequest;
+
+        if (!clanId) {
+          noMemBox.classList.remove('hidden');
+          hasMemBox.classList.add('hidden');
+          if (pendingReq && pendingReq.clanId) {
+            pendingBox.classList.remove('hidden');
+            document.getElementById('pending-request-desc').innerText =
+              `ທ່ານໄດ້ສົ່ງຄຳຂໍເຂົ້າແຄນ "${pendingReq.clanName || pendingReq.clanId}" (ID: ${pendingReq.clanId}) ແລ້ວ`;
+          } else {
+            pendingBox.classList.add('hidden');
+          }
+          return;
+        }
+
+        noMemBox.classList.add('hidden');
+        pendingBox.classList.add('hidden');
+        hasMemBox.classList.remove('hidden');
+
+        const snap = await get(ref(db, `clans/${clanId}`));
+        if (!snap.exists()) {
           userProfileData.clanId = null;
           await update(ref(db, `users/${currentUser.key}`), { clanId: null });
-          this.updateHeaderBadge();
-          await this.refreshMyClanUI();
-          await this.loadClanStandings();
-        } catch (e) { console.error(e); }
+          return this.renderClanMembershipView();
+        }
+
+        const clan = snap.val();
+        const isLeader = clan.leaderKey === currentUser.key;
+        const members = clan.members || {};
+        const memberEntries = Object.entries(members);
+
+        document.getElementById('my-clan-name').innerText = clan.name;
+        document.getElementById('my-clan-id').innerText = clan.id;
+        document.getElementById('my-clan-member-count').innerText = `ສະມາຊິກ ${memberEntries.length} ຄົນ`;
+
+        const roleBadge = document.getElementById('my-clan-role-badge');
+        if (isLeader) {
+          roleBadge.textContent = "👑 ຫົວໜ້າແຄນ";
+          roleBadge.className = "text-xs px-2.5 py-0.5 rounded-full font-black bg-amber-400 text-slate-950";
+        } else {
+          roleBadge.textContent = "ສະມາຊິກແຄນ";
+          roleBadge.className = "text-xs px-2.5 py-0.5 rounded-full font-black bg-cyan-500/20 text-cyan-300 border border-cyan-500/40";
+        }
+
+        // Render members list
+        const membersListEl = document.getElementById('my-clan-members-list');
+        membersListEl.innerHTML = memberEntries.map(([mKey, mObj]) => {
+          const mIsLeader = mKey === clan.leaderKey || mObj.role === 'leader';
+          const canKick = isLeader && mKey !== currentUser.key;
+          return `
+            <div class="bg-slate-900/90 border border-slate-700/80 px-3 py-1.5 rounded-xl text-xs font-bold text-white flex items-center gap-2">
+              <span>${mObj.username || mKey}</span>
+              ${mIsLeader ? `<span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px]">ຫົວໜ້າແຄນ</span>` : ''}
+              ${canKick ? `<button onclick="app.kickClanMember('${mKey}', '${(mObj.username || mKey).replace(/'/g, "\\'")}')" class="text-rose-400 hover:text-rose-200 ml-1" title="ເອົາອອກ"><i class="fa-solid fa-xmark"></i></button>` : ''}
+            </div>
+          `;
+        }).join('');
+
+        // Leader pending requests queue
+        const requests = clan.requests || {};
+        const reqEntries = Object.entries(requests);
+        if (isLeader) {
+          leaderReqPanel.classList.remove('hidden');
+          document.getElementById('clan-pending-count-badge').innerText = `${reqEntries.length} ຄຳຂໍ`;
+          const reqListEl = document.getElementById('clan-requests-list');
+          if (reqEntries.length === 0) {
+            reqListEl.innerHTML = `<div class="text-xs text-slate-400 py-2">ຍັງບໍ່ມີຄຳຂໍເຂົ້າແຄນລໍຖ້າກົດຮັບ</div>`;
+          } else {
+            reqListEl.innerHTML = reqEntries.map(([rKey, rObj]) => {
+              const safeName = (rObj.username || rKey).replace(/'/g, "\\'");
+              return `
+                <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900/90 border border-slate-800 px-3.5 py-2.5 rounded-xl">
+                  <div>
+                    <span class="font-bold text-white text-sm">${rObj.username || rKey}</span>
+                    <span class="text-xs text-slate-400 ml-2">ຂໍເຂົ້າແຄນ</span>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <button onclick="app.approveJoinRequest('${rKey}', '${safeName}')" class="btn-3d btn-3d-green text-white text-xs font-black px-3.5 py-1.5 rounded-lg">
+                      <i class="fa-solid fa-check mr-1"></i>ກົດຮັບ
+                    </button>
+                    <button onclick="app.rejectJoinRequest('${rKey}', '${safeName}')" class="bg-slate-800 hover:bg-rose-900 text-rose-300 text-xs font-bold px-3 py-1.5 rounded-lg border border-rose-500/30">
+                      ປະຕິເສດ
+                    </button>
+                  </div>
+                </div>
+              `;
+            }).join('');
+          }
+        } else {
+          leaderReqPanel.classList.add('hidden');
+        }
       },
 
       async loadClanStandings() {
         const tbody = document.getElementById('clan-standings-tbody');
-        tbody.innerHTML = `<tr><td colspan="9" class="py-6 text-center text-slate-400">ກຳລັງໂຫຼດຕາຕະລາງແຄນ...</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="10" class="py-6 text-center text-slate-400">ກຳລັງໂຫຼດ...</td></tr>`;
         try {
           const snap = await get(ref(db, 'clans'));
           if (!snap.exists()) {
-            tbody.innerHTML = `<tr><td colspan="9" class="py-6 text-center text-slate-400">ຍັງບໍ່ມີແຄນໃນລະບົບ</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="10" class="py-6 text-center text-slate-400">ຍັງບໍ່ມີແຄນໃນລະບົບ ສ້າງແຄນທຳອິດເລີຍ!</td></tr>`;
             return;
           }
 
-          const clans = Object.values(snap.val()).map(c => {
-            const played = Number(c.played || 0);
-            const tablePoints = Number(c.tablePoints || 0);
-            const totalGameScore = Number(c.totalGameScore || 0);
-            const avgScore = played > 0 ? (totalGameScore / played).toFixed(1) : '0.0';
-            return { ...c, played, tablePoints, totalGameScore, avgScore };
+          const clans = Object.values(snap.val()).sort((a, b) => {
+            const pDiff = Number(b.points || 0) - Number(a.points || 0);
+            if (pDiff !== 0) return pDiff;
+            const wDiff = Number(b.wins || 0) - Number(a.wins || 0);
+            if (wDiff !== 0) return wDiff;
+            return Number(b.totalScoreDiff || 0) - Number(a.totalScoreDiff || 0);
           });
 
-          // ຈັດອັນດັບຕາມຄະແນນຕາຕະລາງ (tablePoints) -> ຄະແນນສະເລ່ຍ -> ຊະນະ
-          clans.sort((a, b) =>
-            b.tablePoints - a.tablePoints ||
-            parseFloat(b.avgScore) - parseFloat(a.avgScore) ||
-            Number(b.wins || 0) - Number(a.wins || 0)
-          );
-
           tbody.innerHTML = clans.map((c, idx) => {
-            const recent = Array.isArray(c.recent10) ? c.recent10 : [];
-            const formBadges = recent.length
-              ? recent.map(res => {
-                  if (res === 'W') return `<span class="inline-block w-5 h-5 leading-5 text-center rounded bg-emerald-600 text-white font-black text-[10px]" title="ຊະນະ">W</span>`;
-                  if (res === 'D') return `<span class="inline-block w-5 h-5 leading-5 text-center rounded bg-slate-600 text-white font-black text-[10px]" title="ສະເໝີ">D</span>`;
-                  return `<span class="inline-block w-5 h-5 leading-5 text-center rounded bg-rose-600 text-white font-black text-[10px]" title="ແພ້">L</span>`;
+            const played = Number(c.played || 0);
+            const avg = played > 0 ? (Number(c.points || 0) / played).toFixed(2) : "0.00";
+            const formArr = Array.isArray(c.recentForm) ? c.recentForm.slice(-10) : [];
+            const formBadges = formArr.length
+              ? formArr.map(res => {
+                  if (res === 'W') return `<span class="inline-block w-4 h-4 leading-4 text-[10px] font-black rounded bg-emerald-500 text-slate-950">W</span>`;
+                  if (res === 'D') return `<span class="inline-block w-4 h-4 leading-4 text-[10px] font-black rounded bg-slate-500 text-white">D</span>`;
+                  return `<span class="inline-block w-4 h-4 leading-4 text-[10px] font-black rounded bg-rose-500 text-white">L</span>`;
                 }).join(' ')
-              : `<span class="text-slate-500 text-xs">ຍັງບໍ່ໄດ້ແຂ່ງ</span>`;
+              : `<span class="text-xs text-slate-500">-</span>`;
+
+            const isMyClan = userProfileData.clanId === c.id;
+            const isPendingThisClan = userProfileData.pendingClanRequest?.clanId === c.id;
+            const hasPendingReq = !!(c.requests && c.requests[currentUser?.key]);
+
+            let actionBtn = '';
+            if (isMyClan) {
+              actionBtn = `<span class="text-xs font-black text-cyan-300 bg-cyan-950/80 border border-cyan-500/40 px-2.5 py-1 rounded-lg">ແຄນຂອງທ່ານ</span>`;
+            } else if (isPendingThisClan || hasPendingReq) {
+              actionBtn = `<span class="text-xs font-bold text-amber-300 bg-amber-950/80 border border-amber-500/40 px-2.5 py-1 rounded-lg">ລໍຖ້າກົດຮັບ</span>`;
+            } else {
+              actionBtn = `<button onclick="app.requestJoinClan('${c.id}')" class="btn-3d btn-3d-indigo text-white text-xs font-bold px-3 py-1.5 rounded-lg">ຂໍເຂົ້າແຄນ</button>`;
+            }
 
             return `
-              <tr class="hover:bg-slate-900/60 transition">
+              <tr class="hover:bg-slate-800/40 ${isMyClan ? 'bg-cyan-950/20' : ''}">
                 <td class="py-3 px-3 font-black ${idx === 0 ? 'text-amber-400' : 'text-slate-300'}">${idx + 1}</td>
                 <td class="py-3 px-3">
-                  <div class="font-bold text-white">${c.name}</div>
-                  <div class="text-[11px] text-cyan-400">ID: ${c.id}</div>
+                  <div class="font-black text-white">${c.name}</div>
+                  <div class="text-[11px] text-slate-400">ID: <span class="text-amber-300 font-bold">${c.id}</span> • ຫົວໜ້າ: <span class="text-cyan-300 font-bold">${c.leaderName || '-'}</span></div>
                 </td>
-                <td class="py-3 px-2 text-center font-bold text-slate-300">${c.played}</td>
-                <td class="py-3 px-2 text-center font-bold text-emerald-400">${c.wins || 0}</td>
-                <td class="py-3 px-2 text-center font-bold text-slate-300">${c.draws || 0}</td>
-                <td class="py-3 px-2 text-center font-bold text-rose-400">${c.losses || 0}</td>
-                <td class="py-3 px-2 text-center font-bold text-cyan-300">${c.avgScore}</td>
-                <td class="py-3 px-3 text-center font-black text-amber-400 text-base">${c.tablePoints}</td>
+                <td class="py-3 px-2 text-center font-bold">${played}</td>
+                <td class="py-3 px-2 text-center font-bold text-emerald-400">${Number(c.wins || 0)}</td>
+                <td class="py-3 px-2 text-center font-bold text-slate-300">${Number(c.draws || 0)}</td>
+                <td class="py-3 px-2 text-center font-bold text-rose-400">${Number(c.losses || 0)}</td>
+                <td class="py-3 px-2 text-center font-bold text-cyan-300">${avg}</td>
+                <td class="py-3 px-3 text-center font-black text-amber-400 text-base">${Number(c.points || 0)}</td>
                 <td class="py-3 px-3 text-center whitespace-nowrap">${formBadges}</td>
+                <td class="py-3 px-3 text-center">${actionBtn}</td>
               </tr>
             `;
           }).join('');
         } catch (e) {
           console.error(e);
-          tbody.innerHTML = `<tr><td colspan="9" class="py-4 text-center text-rose-400">ໂຫຼດຂໍ້ມູນແຄນບໍ່ສຳເລັດ</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="10" class="py-6 text-center text-rose-400">ໂຫຼດຕາຕະລາງແຄນບໍ່ສຳເລັດ</td></tr>`;
         }
       },
 
       // =========================================================================
-      // DILIGENCE & LEADERBOARD
+      // LEADERBOARD & DILIGENCE
       // =========================================================================
-      async showDiligence() {
-        this.clearQuizTimer();
-        this.hideAllScreens();
-        document.getElementById('screen-diligence').classList.remove('hidden');
-
-        const tbody = document.getElementById('diligence-tbody');
-        tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-slate-400">ກຳລັງໂຫຼດ...</td></tr>`;
-
-        try {
-          const snapshot = await get(ref(db, 'users'));
-          const data = snapshot.exists() ? snapshot.val() : {};
-          const rows = Object.entries(data).map(([key, user]) => ({
-            key,
-            username: user.username || key,
-            coins: Number(user.coins || 0),
-            streak: Number(user.streak || 0),
-            count: Number(user.loginCount || 0),
-            lastLoginAt: Number(user.lastLoginAt || 0)
-          }));
-
-          rows.sort((a, b) => b.coins - a.coins || b.streak - a.streak || b.count - a.count);
-
-          if (!rows.length) {
-            tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-slate-400">ຍັງບໍ່ມີຂໍ້ມູນສະມາຊິກ</td></tr>`;
-            return;
-          }
-
-          tbody.innerHTML = rows.map((user, index) => {
-            const lastLogin = user.lastLoginAt ? new Date(user.lastLoginAt).toLocaleString('lo-LA') : '-';
-            return `
-              <tr class="hover:bg-slate-800/50">
-                <td class="p-3 text-emerald-400 font-bold">${index + 1}</td>
-                <td class="p-3 text-white font-bold">${user.username}</td>
-                <td class="p-3 text-center text-amber-400 font-black"><i class="fa-solid fa-coins mr-1"></i>${user.coins}</td>
-                <td class="p-3 text-center text-emerald-400 font-bold">${user.streak} ວັນ</td>
-                <td class="p-3 text-center text-slate-300 font-bold">${user.count}</td>
-                <td class="p-3 text-slate-300 text-xs whitespace-nowrap">${lastLogin}</td>
-              </tr>
-            `;
-          }).join('');
-        } catch (error) {
-          tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-red-400">ໂຫຼດຂໍ້ມູນບໍ່ສຳເລັດ</td></tr>`;
-        }
-      },
-
-      async showLeaderboard() {
+      showLeaderboard() {
         this.clearQuizTimer();
         this.hideAllScreens();
         document.getElementById('screen-leaderboard').classList.remove('hidden');
-        await this.switchLeaderboardTab(activeLeaderboardTab);
+        this.switchLeaderboardTab(activeLeaderboardTab);
       },
 
-      async switchLeaderboardTab(subjectKey) {
-        activeLeaderboardTab = subjectKey;
+      async switchLeaderboardTab(subject) {
+        activeLeaderboardTab = subject;
         ['history', 'geography', 'civic'].forEach(key => {
-          const btn = document.getElementById(`tab-btn-${key}`);
-          btn.className = key === subjectKey
+          const tab = document.getElementById(`tab-btn-${key}`);
+          tab.className = key === subject
             ? "py-2.5 px-4 font-bold text-sm text-amber-400 border-b-2 border-amber-400 transition"
             : "py-2.5 px-4 font-bold text-sm text-slate-400 hover:text-white border-b-2 border-transparent transition";
         });
 
         const tbody = document.getElementById('leaderboard-tbody');
-        tbody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-slate-500">ກຳລັງໂຫຼດຂໍ້ມູນ...</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-slate-400">ກຳລັງໂຫຼດຂໍ້ມູນອັນດັບ...</td></tr>`;
 
         try {
           const snapshot = await get(ref(db, 'users'));
@@ -3722,53 +4473,388 @@
             return;
           }
 
-          const data = snapshot.val();
-          const userList = Object.entries(data).map(([key, record]) => {
-            const subjLevels = record.levels?.[subjectKey] || {};
-            const totalLevel = GRADES.reduce((sum, g) => sum + Number(subjLevels[g.key] || 1), 0);
-            const detailText = GRADES.map(g => `${g.label}:L${Number(subjLevels[g.key] || 1)}`).join(' · ');
-            return { key, username: record.username || key, totalLevel, detailText };
+          const usersList = [];
+          snapshot.forEach(child => {
+            const val = child.val();
+            const subjMap = val.levels?.[subject] || {};
+            const totalLvl = GRADES.reduce((sum, g) => sum + Number(subjMap[g.key] || 1), 0);
+            const breakdown = GRADES.map(g => `${g.label}:L${Number(subjMap[g.key] || 1)}`).join(' ');
+            usersList.push({
+              username: val.username || child.key,
+              totalLvl,
+              breakdown
+            });
           });
 
-          userList.sort((a, b) => b.totalLevel - a.totalLevel || a.username.localeCompare(b.username));
+          usersList.sort((a, b) => b.totalLvl - a.totalLvl);
 
-          tbody.innerHTML = '';
-          let currentRank = 1;
-          userList.forEach((st, idx) => {
-            if (idx > 0 && st.totalLevel < userList[idx - 1].totalLevel) currentRank = idx + 1;
-            const tr = document.createElement('tr');
-            tr.className = "hover:bg-slate-900/50 transition";
-            tr.innerHTML = `
-              <td class="py-3 px-4 font-bold text-slate-400">${currentRank}</td>
-              <td class="py-3 px-4 font-bold text-slate-200">${st.username}</td>
-              <td class="py-3 px-4 text-center text-xs text-slate-400">${st.detailText}</td>
-              <td class="py-3 px-4 text-center font-black text-amber-400">${st.totalLevel} / 35</td>
-            `;
-            tbody.appendChild(tr);
-          });
-        } catch (e) {
-          tbody.innerHTML = `<tr><td colspan="4" class="py-4 text-center text-rose-400">ບໍ່ສາມາດໂຫຼດຂໍ້ມູນໄດ້</td></tr>`;
+          tbody.innerHTML = usersList.map((u, idx) => `
+            <tr class="hover:bg-slate-800/40 transition">
+              <td class="py-3 px-4 font-black ${idx === 0 ? 'text-amber-400 text-lg' : 'text-slate-300'}">${idx + 1}</td>
+              <td class="py-3 px-4 font-bold text-white">${u.username}</td>
+              <td class="py-3 px-4 text-center text-xs text-slate-400">${u.breakdown}</td>
+              <td class="py-3 px-4 text-center font-black text-emerald-400">${u.totalLvl} / 35 Level</td>
+            </tr>
+          `).join('');
+        } catch (err) {
+          console.error(err);
+          tbody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-rose-400">ໂຫຼດຂໍ້ມູນບໍ່ສຳເລັດ</td></tr>`;
         }
+      },
+
+      async showDiligence() {
+        this.clearQuizTimer();
+        this.hideAllScreens();
+        document.getElementById('screen-diligence').classList.remove('hidden');
+        const tbody = document.getElementById('diligence-tbody');
+        tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-400">ກຳລັງໂຫຼດ...</td></tr>`;
+
+        try {
+          const snap = await get(ref(db, 'users'));
+          if (!snap.exists()) {
+            tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-400">ຍັງບໍ່ມີຂໍ້ມູນ</td></tr>`;
+            return;
+          }
+          const rows = Object.values(snap.val())
+            .map(u => ({
+              username: u.username || 'ຜູ້ໃຊ້',
+              coins: Number(u.coins || 0),
+              streak: Number(u.streak || 0),
+              loginCount: Number(u.loginCount || 1),
+              lastLoginAt: Number(u.lastLoginAt || u.createdAt || 0)
+            }))
+            .sort((a, b) => (b.coins - a.coins) || (b.streak - a.streak));
+
+          tbody.innerHTML = rows.map((r, i) => `
+            <tr class="hover:bg-slate-800/40">
+              <td class="p-3 font-black ${i === 0 ? 'text-amber-400' : 'text-slate-400'}">${i + 1}</td>
+              <td class="p-3 font-bold text-white">${r.username}</td>
+              <td class="p-3 text-center font-black text-amber-400"><i class="fa-solid fa-coins mr-1"></i>${r.coins}</td>
+              <td class="p-3 text-center font-bold text-emerald-400">${r.streak} ວັນ</td>
+              <td class="p-3 text-center font-bold text-indigo-300">${r.loginCount} ຄັ້ງ</td>
+              <td class="p-3 text-xs text-slate-400">${r.lastLoginAt ? new Date(r.lastLoginAt).toLocaleString('lo-LA') : '-'}</td>
+            </tr>
+          `).join('');
+        } catch (e) {
+          console.error(e);
+        }
+      },
+
+      // =========================================================================
+      // ADMIN CONSOLE (DELETE USERS, CLANS, WRONG/CORRECT RECORDS, QUESTIONS)
+      // =========================================================================
+      async showAdminScreen() {
+        if (!isAdminLoggedIn) return;
+        this.clearQuizTimer();
+        this.hideAllScreens();
+        document.getElementById('screen-admin').classList.remove('hidden');
+        await this.switchAdminTab('users');
+      },
+
+      async switchAdminTab(tab) {
+        ['users', 'clans', 'answers', 'questions'].forEach(t => {
+          const btn = document.getElementById(`admin-tab-${t}`);
+          const panel = document.getElementById(`admin-panel-${t}`);
+          const active = t === tab;
+          btn.className = active
+            ? "px-4 py-2.5 rounded-xl font-black text-sm bg-rose-600 text-white"
+            : "px-4 py-2.5 rounded-xl font-black text-sm bg-slate-800 text-slate-300 hover:text-white";
+          panel.classList.toggle('hidden', !active);
+        });
+
+        if (tab === 'users') await this.loadAdminUsers();
+        else if (tab === 'clans') await this.loadAdminClans();
+        else if (tab === 'answers') await this.loadAdminWrongRecords();
+        else if (tab === 'questions') this.renderAdminQuestionsList();
+      },
+
+      async loadAdminUsers() {
+        const tbody = document.getElementById('admin-users-tbody');
+        tbody.innerHTML = `<tr><td colspan="5" class="py-5 text-center text-slate-400">ກຳລັງໂຫຼດ...</td></tr>`;
+        try {
+          const snap = await get(ref(db, 'users'));
+          if (!snap.exists()) {
+            tbody.innerHTML = `<tr><td colspan="5" class="py-5 text-center text-slate-400">ບໍ່ມີໄອດີຜູ້ໃຊ້</td></tr>`;
+            return;
+          }
+          const entries = Object.entries(snap.val());
+          tbody.innerHTML = entries.map(([uKey, uVal]) => {
+            const safeName = (uVal.username || uKey).replace(/'/g, "\\'");
+            return `
+              <tr class="hover:bg-slate-800/40">
+                <td class="py-3 px-3 font-mono text-xs text-indigo-300">${uKey}</td>
+                <td class="py-3 px-3 font-bold text-white">${uVal.username || uKey}</td>
+                <td class="py-3 px-3 text-center font-bold text-amber-400">${Number(uVal.coins || 0)}</td>
+                <td class="py-3 px-3 text-center text-cyan-300 font-bold">${uVal.clanId || '-'}</td>
+                <td class="py-3 px-3 text-right">
+                  <button onclick="app.adminDeleteUser('${uKey}', '${safeName}')" class="btn-3d btn-3d-rose text-white text-xs font-bold px-3 py-1.5 rounded-lg">
+                    <i class="fa-solid fa-trash mr-1"></i>ລຶບໄອດີ
+                  </button>
+                </td>
+              </tr>
+            `;
+          }).join('');
+        } catch (e) {
+          console.error(e);
+        }
+      },
+
+      async adminDeleteUser(userKey, username) {
+        showCustomConfirm(
+          `ຢືນຢັນລຶບໄອດີຜູ້ໃຊ້ "${username}" (${userKey}) ອອກຈາກລະບົບບໍ?`,
+          async () => {
+            const userSnap = await get(ref(db, `users/${userKey}`));
+            const clanId = userSnap.exists() ? userSnap.val().clanId : null;
+            if (clanId) {
+              await this.removeUserFromClan(userKey, clanId, true);
+            }
+            await set(ref(db, `users/${userKey}`), null);
+            await this.loadAdminUsers();
+            showToast(`ລຶບໄອດີ "${username}" ແລ້ວ`, "success");
+          },
+          "ລຶບໄອດີຜູ້ໃຊ້",
+          "🗑️"
+        );
+      },
+
+      async loadAdminClans() {
+        const tbody = document.getElementById('admin-clans-tbody');
+        tbody.innerHTML = `<tr><td colspan="6" class="py-5 text-center text-slate-400">ກຳລັງໂຫຼດ...</td></tr>`;
+        try {
+          const snap = await get(ref(db, 'clans'));
+          if (!snap.exists()) {
+            tbody.innerHTML = `<tr><td colspan="6" class="py-5 text-center text-slate-400">ບໍ່ມີແຄນໃນລະບົບ</td></tr>`;
+            return;
+          }
+          const clans = Object.values(snap.val());
+          tbody.innerHTML = clans.map(c => {
+            const mCount = Object.keys(c.members || {}).length;
+            const safeName = (c.name || c.id).replace(/'/g, "\\'");
+            return `
+              <tr class="hover:bg-slate-800/40">
+                <td class="py-3 px-3 font-black text-amber-300">${c.id}</td>
+                <td class="py-3 px-3 font-bold text-white">${c.name}</td>
+                <td class="py-3 px-3 text-cyan-300 font-bold">${c.leaderName || '-'}</td>
+                <td class="py-3 px-3 text-center font-bold">${mCount}</td>
+                <td class="py-3 px-3 text-center font-black text-emerald-400">${Number(c.points || 0)}</td>
+                <td class="py-3 px-3 text-right">
+                  <button onclick="app.adminDeleteClan('${c.id}', '${safeName}')" class="btn-3d btn-3d-rose text-white text-xs font-bold px-3 py-1.5 rounded-lg">
+                    <i class="fa-solid fa-trash mr-1"></i>ລຶບແຄນ
+                  </button>
+                </td>
+              </tr>
+            `;
+          }).join('');
+        } catch (e) {
+          console.error(e);
+        }
+      },
+
+      async adminDeleteClan(clanId, clanName) {
+        showCustomConfirm(
+          `ຢືນຢັນລຶບແຄນ "${clanName}" (ID: ${clanId}) ບໍ?`,
+          async () => {
+            const snap = await get(ref(db, `clans/${clanId}`));
+            if (snap.exists()) {
+              const clan = snap.val();
+              const memberKeys = Object.keys(clan.members || {});
+              const reqKeys = Object.keys(clan.requests || {});
+              for (const k of memberKeys) {
+                try { await update(ref(db, `users/${k}`), { clanId: null }); } catch (e) {}
+              }
+              for (const rk of reqKeys) {
+                try { await update(ref(db, `users/${rk}`), { pendingClanRequest: null }); } catch (e) {}
+              }
+            }
+            await set(ref(db, `clans/${clanId}`), null);
+            await this.loadAdminClans();
+            showToast(`ລຶບແຄນ "${clanName}" ແລ້ວ`, "success");
+          },
+          "ລຶບແຄນ",
+          "🛡️"
+        );
+      },
+
+      async loadAdminWrongRecords() {
+        const container = document.getElementById('admin-wrong-records-list');
+        container.innerHTML = `<div class="text-center text-slate-400 py-6">ກຳລັງໂຫຼດບັນທຶກ...</div>`;
+        try {
+          const snap = await get(ref(db, 'users'));
+          if (!snap.exists()) {
+            container.innerHTML = `<div class="text-center text-slate-400 py-6">ບໍ່ມີຂໍ້ມູນ</div>`;
+            return;
+          }
+
+          const items = [];
+          snap.forEach(userChild => {
+            const uKey = userChild.key;
+            const uVal = userChild.val() || {};
+            const uName = uVal.username || uKey;
+            const wReports = uVal.wrongReports || {};
+            Object.entries(wReports).forEach(([subj, qMap]) => {
+              Object.entries(qMap || {}).forEach(([qId, qObj]) => {
+                items.push({ uKey, uName, subj, qId, ...qObj });
+              });
+            });
+          });
+
+          if (items.length === 0) {
+            container.innerHTML = `<div class="text-center text-slate-400 py-6">ບໍ່ມີບັນທຶກຂໍ້ຜິດຄ້າງໃນລະບົບ</div>`;
+            return;
+          }
+
+          container.innerHTML = items.map(item => `
+            <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3">
+              <div class="min-w-0 flex-1">
+                <div class="text-xs font-bold text-amber-300">ຜູ້ໃຊ້: ${item.uName} • ວິຊາ: ${SUBJECT_INFO[item.subj]?.name || item.subj} (${item.grade || ''})</div>
+                <div class="text-sm font-bold text-white truncate mt-0.5">${renderRichContent(item.question || '')}</div>
+                <div class="text-xs text-emerald-300 mt-0.5">ຄຳຕອບທີ່ຖືກ: ${renderRichContent(item.correctAnswer || '')} • ຜິດ ${Number(item.count || 0)} ຄັ້ງ</div>
+              </div>
+              <button onclick="app.adminDeleteUserWrongItem('${item.uKey}', '${item.subj}', '${item.qId}')" class="btn-3d btn-3d-rose text-white text-xs font-bold px-3 py-1.5 rounded-lg">
+                <i class="fa-solid fa-trash mr-1"></i>ລຶບບັນທຶກ
+              </button>
+            </div>
+          `).join('');
+          typesetMathIn(container);
+        } catch (e) {
+          console.error(e);
+        }
+      },
+
+      async adminDeleteUserWrongItem(uKey, subj, qId) {
+        await set(ref(db, `users/${uKey}/wrongReports/${subj}/${qId}`), null);
+        await this.loadAdminWrongRecords();
+        showToast("ລຶບບັນທຶກຂໍ້ຜິດແລ້ວ", "success");
+      },
+
+      async adminClearAllWrongReports() {
+        showCustomConfirm(
+          "ຢືນຢັນລຶບບັນທຶກຂໍ້ຜິດຂອງຜູ້ໃຊ້ທັງໝົດບໍ?",
+          async () => {
+            const snap = await get(ref(db, 'users'));
+            if (snap.exists()) {
+              for (const uKey of Object.keys(snap.val())) {
+                await set(ref(db, `users/${uKey}/wrongReports`), null);
+              }
+            }
+            await this.loadAdminWrongRecords();
+            showToast("ລຶບບັນທຶກຂໍ້ຜິດທັງໝົດແລ້ວ", "success");
+          },
+          "ລຶບທັງໝົດ",
+          "⚠️"
+        );
+      },
+
+      async adminClearAllBlitzScores() {
+        showCustomConfirm(
+          "ຢືນຢັນລ້າງຄະແນນ Blitz Leaderboard ທັງໝົດບໍ?",
+          async () => {
+            await set(ref(db, 'blitzLeaderboard'), null);
+            showToast("ລ້າງຄະແນນ Blitz ທັງໝົດແລ້ວ", "success");
+          },
+          "ລ້າງຄະແນນ Blitz",
+          "🧹"
+        );
+      },
+
+      renderAdminQuestionsList() {
+        const subj = document.getElementById('admin-q-subject').value;
+        const grade = document.getElementById('admin-q-grade').value;
+        const listEl = document.getElementById('admin-questions-list');
+        const pool = QUESTION_BANK[subj]?.[grade] || [];
+
+        if (pool.length === 0) {
+          listEl.innerHTML = `<div class="text-center text-slate-400 py-6">ບໍ່ມີຄຳຖາມໃນໝວດນີ້</div>`;
+          return;
+        }
+
+        listEl.innerHTML = pool.map((q, idx) => `
+          <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3.5 flex items-center justify-between gap-3">
+            <div class="min-w-0 flex-1">
+              <div class="text-sm font-bold text-white">${idx + 1}. ${renderRichContent(q.question)}</div>
+              <div class="text-xs text-emerald-400 font-bold mt-1">✓ ຂໍ້ຖືກ: ${renderRichContent(q.answer)}</div>
+              <div class="text-xs text-slate-400 mt-0.5">ຕົວເລືອກ: ${(q.choices || []).map(c => renderRichContent(c)).join(' | ')}</div>
+            </div>
+            <button onclick="app.adminDeleteQuestion('${subj}', '${grade}', ${idx})" class="btn-3d btn-3d-rose text-white text-xs font-bold px-3 py-1.5 rounded-lg flex-shrink-0">
+              <i class="fa-solid fa-trash mr-1"></i>ລຶບ
+            </button>
+          </div>
+        `).join('');
+        typesetMathIn(listEl);
+      },
+
+      adminAddQuestion() {
+        const subj = document.getElementById('admin-q-subject').value;
+        const grade = document.getElementById('admin-q-grade').value;
+        const qText = document.getElementById('admin-new-q-text').value.trim();
+        const ans = document.getElementById('admin-new-q-ans').value.trim();
+        const w1 = document.getElementById('admin-new-q-wrong1').value.trim();
+        const w2 = document.getElementById('admin-new-q-wrong2').value.trim();
+        const w3 = document.getElementById('admin-new-q-wrong3').value.trim();
+
+        if (!qText || !ans || !w1) {
+          return showToast("ກະລຸນາປ້ອນ ຄຳຖາມ, ຄຳຕອບທີ່ຖືກ ແລະ ຕົວເລືອກຜິດຢ່າງໜ້ອຍ 1 ຂໍ້!", "warn");
+        }
+
+        const choices = [ans, w1, w2, w3].filter(Boolean);
+        if (!QUESTION_BANK[subj]) QUESTION_BANK[subj] = {};
+        if (!QUESTION_BANK[subj][grade]) QUESTION_BANK[subj][grade] = [];
+
+        QUESTION_BANK[subj][grade].push({
+          question: qText,
+          choices,
+          answer: ans
+        });
+
+        document.getElementById('admin-new-q-text').value = '';
+        document.getElementById('admin-new-q-ans').value = '';
+        document.getElementById('admin-new-q-wrong1').value = '';
+        document.getElementById('admin-new-q-wrong2').value = '';
+        document.getElementById('admin-new-q-wrong3').value = '';
+
+        this.renderAdminQuestionsList();
+        showToast("ເພີ່ມຄຳຖາມໃໝ່ເຂົ້າຄັງສຳເລັດ!", "success");
+      },
+
+      adminDeleteQuestion(subj, grade, idx) {
+        showCustomConfirm(
+          `ຢືນຢັນລຶບຄຳຖາມຂໍ້ທີ ${idx + 1} ອອກຈາກຄັງບໍ?`,
+          () => {
+            QUESTION_BANK[subj][grade].splice(idx, 1);
+            this.renderAdminQuestionsList();
+            showToast("ລຶບຄຳຖາມອອກຈາກຄັງແລ້ວ", "success");
+          },
+          "ລຶບຄຳຖາມ",
+          "🗑️"
+        );
       }
     };
 
     function showCustomConfirm(message, onConfirm, title = "ຢືນຢັນການອອກ", icon = "❓") {
       const modal = document.getElementById('custom-confirm');
-      document.getElementById('modal-title').textContent = title;
-      document.querySelector('#custom-confirm .modal-icon').textContent = icon;
       document.getElementById('modal-message').textContent = message;
-
-      const okButton = document.getElementById('modal-ok');
-      const cancelButton = document.getElementById('modal-cancel');
-      okButton.textContent = "ຕົກລົງ";
-      cancelButton.textContent = "ຍົກເລີກ";
+      document.getElementById('modal-title').textContent = title;
+      document.querySelector('.modal-icon').textContent = icon;
       modal.classList.add('show');
 
-      okButton.onclick = () => { modal.classList.remove('show'); onConfirm(); };
-      cancelButton.onclick = () => { modal.classList.remove('show'); };
+      const okBtn = document.getElementById('modal-ok');
+      const cancelBtn = document.getElementById('modal-cancel');
+      const newOk = okBtn.cloneNode(true);
+      const newCancel = cancelBtn.cloneNode(true);
+      okBtn.parentNode.replaceChild(newOk, okBtn);
+      cancelBtn.parentNode.replaceChild(newCancel, cancelBtn);
+
+      const closeModal = () => modal.classList.remove('show');
+      newCancel.addEventListener('click', closeModal);
+      newOk.addEventListener('click', () => {
+        closeModal();
+        if (typeof onConfirm === 'function') onConfirm();
+      });
     }
 
-    window.app.init();
+    window.addEventListener('DOMContentLoaded', () => {
+      app.init();
+    });
   </script>
 </body>
 </html>
